@@ -1,6 +1,6 @@
 /* Offline-ish cache for the Gita reader: page shell + all 700 verses.
    Bump CACHE when site files change materially. */
-const CACHE = "ddw-gita-v1";
+const CACHE = "ddw-gita-v3"; // v3: self-hosted Sanskrit chant (audio/ never precached)
 const ASSETS = ["./", "index.html", "style.css", "app.js", "verses.json", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {
@@ -15,6 +15,9 @@ self.addEventListener("activate", e => {
 });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Chant MP3s are lazy-loaded per verse; never precache or runtime-cache
+  // them (700 files) — let the browser HTTP cache handle repeats.
+  if (new URL(e.request.url).pathname.includes("/audio/")) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => {
       const network = fetch(e.request).then(res => {

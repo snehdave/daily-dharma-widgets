@@ -77,8 +77,41 @@ function refFromUrl() {
   return /^\d{1,2}\.\d{1,2}$/.test(raw) ? raw : null;
 }
 
+/* ---------- audio recitation (self-hosted chant files) ----------
+   Sanskrit chant MP3 per verse at audio/sa/<chapter>-<verse>.mp3,
+   lazy-loaded only on tap (never preloaded/precached). Generated
+   offline with the chant-synth v1 model; see audio/LICENSE.md. */
+let chantAudio = null;      // current Audio element or null
+let chantRef = null;        // ref currently playing/loading
+function setAudioButton() {
+  const btn = $("playSanskritBtn");
+  if (!btn) return;
+  const playing = !!chantAudio;
+  btn.innerHTML = playing ? "⏹ Stop Sanskrit" : "🔊 Play Sanskrit";
+  btn.setAttribute("aria-pressed", String(playing));
+  btn.classList.toggle("playing", playing);
+}
+function stopChant() {
+  if (chantAudio) { chantAudio.pause(); chantAudio.removeAttribute("src"); chantAudio.load(); }
+  chantAudio = null; chantRef = null;
+  setAudioButton();
+}
+function toggleChant(v) {
+  if (chantAudio && chantRef === v.ref) { stopChant(); return; } // toggle off
+  stopChant();
+  const a = new Audio("audio/sa/" + v.chapter + "-" + v.verse + ".mp3");
+  a.preload = "auto";
+  chantAudio = a; chantRef = v.ref;
+  setAudioButton();
+  const reset = () => { if (chantAudio === a) { chantAudio = null; chantRef = null; setAudioButton(); } };
+  a.addEventListener("ended", reset);
+  a.addEventListener("error", () => { reset(); toast("Chant audio unavailable for " + v.ref + " — check connection"); });
+  a.play().catch(() => { reset(); toast("Could not play chant — check volume / silent switch"); });
+}
+
 /* ---------- rendering ---------- */
 function render(idx, push) {
+  stopChant(); // never carry recitation across verses
   currentIdx = ((idx % verses.length) + verses.length) % verses.length;
   const v = verses[currentIdx];
   const prev = verses[(currentIdx - 1 + verses.length) % verses.length];
@@ -95,12 +128,17 @@ function render(idx, push) {
     '<div class="short-box"><span class="label">In short</span><p>' + esc(v.short) + "</p></div>" +
     ((v.topics && v.topics.length)
       ? '<div class="topics">' + v.topics.map(t => "<span>" + esc(t) + "</span>").join("") + "</div>" : "") +
+    '<div class="actions audio-actions">' +
+      '<button class="btn audio" id="playSanskritBtn" type="button" aria-pressed="false" ' +
+        'aria-label="Play Sanskrit recitation">🔊 Play Sanskrit</button>' +
+    "</div>" +
     '<div class="actions">' +
       '<button class="btn primary" id="shareBtn" type="button">Share verse</button>' +
       '<button class="btn" id="copyBtn" type="button">Copy verse</button>' +
       '<button class="btn" id="copyLinkBtn" type="button">Copy link</button>' +
     "</div>";
 
+  $("playSanskritBtn").addEventListener("click", () => toggleChant(v));
   $("shareBtn").addEventListener("click", async () => {
     const text = shareText(v);
     if (navigator.share) {

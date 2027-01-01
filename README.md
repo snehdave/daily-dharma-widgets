@@ -48,7 +48,13 @@ verse opens in the free web reader:
 There you can read Sanskrit, transliteration, English and the short
 meaning, step prev/next through all 700 verses, jump by chapter/verse
 picker, search, filter by topic, and **Share / Copy** the verse or its
-link. Dark navy/gold and light themes, mobile-first, works offline after
+link. **🔊 Play Sanskrit** plays a self-hosted chant recording of the
+verse (`site/audio/sa/<chapter>-<verse>.mp3`, one per verse, all 700;
+lazy-loaded on tap, never preloaded — tap again to stop, and playback
+stops when you change verse). Same chant on every device; no device
+voice pack needed. See [site/audio/LICENSE.md](site/audio/LICENSE.md)
+for audio attribution/licence. Dark navy/gold
+and light themes, mobile-first, works offline after
 the first visit (add it to your Home Screen if you like). No account.
 
 Running a verse script inside Scriptable still shows the full verse with

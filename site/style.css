@@ -88,6 +88,9 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
 }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .actions .btn { flex: 1; min-width: 130px; }
+.audio-actions { margin-bottom: 8px; }
+.btn.audio { border-color: var(--accent); color: var(--accent); background: transparent; }
+.btn.audio.playing { background: var(--accent); color: #241a4d; }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 6px; }
 .pager .btn { min-width: 104px; }
 .position { color: var(--faint); font-size: 14px; text-align: center; }
