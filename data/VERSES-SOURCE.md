@@ -1,9 +1,14 @@
 # Bhagavad Gita verses — source, licence and attribution
 
-`verses.json` contains **159 curated verses** (requirement was ≥108), drawn from
-all 18 chapters, each with Devanagari Sanskrit, IAST transliteration, an English
-translation, and one or more editorial topic tags
-(`peace` / `strength` / `duty` / `detachment` / `fearlessness`).
+`verses.json` contains **all 700 verses** (standard 700-verse numbering;
+chapter counts 47,72,43,42,29,47,30,28,34,42,55,20,34,27,20,24,28,78;
+the 701 count includes Arjuna's chapter-13 opening question as an extra
+verse, merged into 13.1 here), each with Devanagari Sanskrit, IAST
+transliteration, an English translation, editorial topic tags
+(`peace` / `strength` / `duty` / `detachment` / `fearlessness`; narrative
+verses may have none), and `short`: an original plain-English meaning
+(≤95 chars) written for this pack from Besant's text, not copied from any
+modern translation.
 
 ## Attribution to ship with the widget pack
 
@@ -89,27 +94,9 @@ verse; verified against independent reproductions of the 1922 text), 18.66
 
 ## Validation (2027-01-01)
 
-- JSON parses; 159 records; no duplicate refs; every field non-empty.
+- JSON parses; 700 records; chapter counts as above; no duplicate refs;
+  every field non-empty; every `short` ≤95 chars (validated in tools/test.mjs).
 - Topic counts (a verse may carry several): peace 91, detachment 71,
   strength 55, fearlessness 51, duty 45 — every topic ≥15 as required.
 - Chapters represented: 1:1, 2:32, 3:14, 4:11, 5:11, 6:16, 7:3, 8:4, 9:8,
   10:4, 11:4, 12:8, 13:7, 14:5, 15:4, 16:4, 17:4, 18:19.
-
-## Extending to all 700 verses
-
-1. Get `data/verses.json` from https://github.com/anki38/gita-verses-dataset
-   (700 records, no missing Sanskrit/IAST/Besant fields as of 2027-01-01).
-2. Map each record: `ref = id`, `sanskrit = " ".join(sanskrit)`,
-   `transliteration = " ".join(iast)`, `english = translation_besant_1922`.
-   That keeps you entirely within the public-domain fields.
-3. Assign topics: draft by keyword (e.g. *śānti*→peace, *karma/svadharma*→duty,
-   *asaṅga/vairāgya*→detachment, *abhaya*→fearlessness, *dhṛti/śaurya*→strength),
-   then human-review every verse — keyword tagging alone mislabels verses that
-   mention a quality to warn against it (e.g. 2.62–2.63). Narrative verses
-   (most of chapters 1 and 11) may honestly fit no topic; decide whether the
-   widget wants them at all rather than forcing a tag.
-4. If you later want the dataset's plain-modern-English meanings instead of
-   Besant's Edwardian prose, those are CC BY 4.0: credit
-   "Bhagavad Gita verse data from readgita.com (https://readgita.com)".
-5. Re-run validation: parse, count, duplicate refs, non-empty fields,
-   topic vocabulary, and ref = `chapter.verse` for every record.

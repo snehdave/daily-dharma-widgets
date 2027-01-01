@@ -1,10 +1,9 @@
 // ---- verse rendering (inlined into verse widgets) ----
 // Lock Screen rectangular slot is only ~half the screen width (screenshot-
-// verified): 3-4 short lines. Only verses whose complete English (or a
-// complete sentence/clause of it) is <= 95 chars fit fully at ~12-13pt bold.
-// Daily/Hourly select from those on Lock Screen; Home Screen keeps the full
-// pool. Sequential cannot skip verses, so it uses the same cap and falls
-// back to the full text (never an ellipsis) when no complete clause fits.
+// verified): 3-4 short lines. Every verse carries an original plain-English
+// `short` meaning (<=95 chars, complete standalone sentence) shown there for
+// Daily/Hourly/Sequential alike — no clause truncation. Home Screen keeps
+// Sanskrit + full Besant English.
 const GW_LOCK_MAX_ENGLISH = 95;
 function gwPickVerses(params) {
   const topic = (params.topic || "all").toLowerCase();
@@ -12,12 +11,6 @@ function gwPickVerses(params) {
   if (topic !== "all") {
     const f = VERSES.filter(v => (v.topics || []).indexOf(topic) >= 0);
     if (f.length) pool = f;
-  }
-  if (gwFamily() === "accessoryRectangular") {
-    const fits = pool.filter(v => gwLockText(v).length > 0);
-    // Topic pool with no fitting verse: fall back to all fitting verses
-    // rather than showing a verse that will be cut off.
-    pool = fits.length ? fits : VERSES.filter(v => gwLockText(v).length > 0);
   }
   return pool;
 }
@@ -27,10 +20,11 @@ function gwLockFontSize(len) {
   if (len <= GW_LOCK_MAX_ENGLISH) return 12.5;
   return 11; // Sequential full-text fallback only
 }
-// Lock Screen text for a verse: complete sentence(s)/clause(s) within the
-// cap, or "" if even the first complete clause exceeds it. Semicolons count
-// as clause boundaries (Besant's sentences are long; her clauses are whole).
+// Lock Screen text: the verse's short plain-English meaning. Fallback for
+// any future verse lacking `short`: complete sentence(s)/clause(s) within
+// the cap, or "" if even the first complete clause exceeds it.
 function gwLockText(verse) {
+  if (verse.short) return String(verse.short).replace(/\s+/g, " ").trim();
   const t = String(verse.english).replace(/\s+/g, " ").trim();
   if (t.length <= GW_LOCK_MAX_ENGLISH) return t;
   const clauses = t.match(/[^.!?;]+[.!?;]+["'\u201d\u2019)]?|[^.!?;]+$/g) || [t];
@@ -77,7 +71,7 @@ function gwRenderVerse(verse, opts) {
   const showSanskrit = params.sanskrit !== "0";
   const showTranslit = params.translit === "1";
   if (fam === "accessoryInline") {
-    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(verse.english, 42), 13, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 1 });
+    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(verse.short || verse.english, 42), 13, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 1 });
     return w;
   }
   if (fam === "accessoryCircular") {
@@ -88,8 +82,7 @@ function gwRenderVerse(verse, opts) {
   if (fam === "accessoryRectangular") {
     // Half-width Lock Screen slot, per user: JUST the verse — no title, no
     // reference, no Sanskrit — ALL BOLD, complete, never cut off, no
-    // ellipsis. Daily/Hourly selection is pre-filtered to <=95-char complete
-    // text; Sequential uses the same cap, else the full text. Dark text for
+    // ellipsis. Text is the <=95-char short meaning. Dark text for
     // light wallpapers (iOS accessory tint may override the color; README
     // tells users to set a dark Lock Screen widget tint). minimumScaleFactor
     // 0.65 lets iOS shrink-to-fit within 4 lines instead of truncating.

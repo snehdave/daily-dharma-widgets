@@ -90,6 +90,18 @@ for (const file of readdirSync(join(root, "widgets")).filter(f => f.endsWith(".j
 // --- Gita Lock Screen rectangular: English only, all bold, never cut off ---
 const versesData = JSON.parse(readFileSync(join(root, "data", "verses.json"), "utf8"));
 const englishSet = new Set(versesData.map(v => v.english.replace(/\s+/g, " ").trim()));
+const shortSet = new Set(versesData.map(v => (v.short || "").trim()));
+// Every verse: short plain-English meaning, complete, <=95 chars.
+{
+  const shorts = versesData.map(v => (v.short || "").trim());
+  if (shorts.some(s => !s || s.length > 95)) throw new Error("short missing/too long");
+  if (new Set(shorts).size < shorts.length * 0.95) throw new Error("excessive duplicate shorts");
+  const expectCounts=[47,72,43,42,29,47,30,28,34,42,55,20,34,27,20,24,28,78];
+  const counts=expectCounts.map((_,i)=>versesData.filter(v=>v.chapter===i+1).length);
+  if (JSON.stringify(counts)!==JSON.stringify(expectCounts)) throw new Error("chapter counts "+counts);
+  if (versesData.length!==700) throw new Error("verse count "+versesData.length);
+  console.log("ok shorts:", shorts.length, "max", Math.max(...shorts.map(s => s.length)), "unique", new Set(shorts).size);
+}
 function lockFontSize(len) { return len <= 70 ? 13.5 : len <= 95 ? 12.5 : 11; }
 for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
   runs++;
@@ -104,11 +116,8 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
     const verseText = textObjs[0].text;
     if (/[ऀ-ॿ]/.test(verseText.replace(/ॐ/g, ""))) throw new Error("Sanskrit leaked into Lock Screen verse");
     if (verseText.includes("…")) throw new Error("ellipsis truncation: " + verseText);
-    // Full English, or a complete-sentence prefix of a full English verse.
-    const complete = englishSet.has(verseText) ||
-      [...englishSet].some(e => e.startsWith(verseText) && /[.!?;]["'”’)]?$/.test(verseText));
-    if (!complete) throw new Error("verse is not full/complete-sentence text: " + verseText);
-    if (name !== "GitaSequential" && verseText.length > 95) throw new Error("Daily/Hourly Lock verse too long: " + verseText.length);
+    if (!shortSet.has(verseText)) throw new Error("Lock text is not a short meaning: " + verseText);
+    if (verseText.length > 95) throw new Error("Lock verse too long: " + verseText.length);
     if (textObjs[0].font.size !== lockFontSize(verseText.length)) throw new Error("font tier mismatch: " + textObjs[0].font.size + " for len " + verseText.length);
     if (textObjs[0].lineLimit !== 4 || textObjs[0].minimumScaleFactor !== 0.65) throw new Error("lines/scale mismatch");
     if (!textObjs[0].textColor || textObjs[0].textColor.c !== "#111111") throw new Error("Lock verse not dark: " + JSON.stringify(textObjs[0].textColor));

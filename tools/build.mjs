@@ -36,7 +36,12 @@ const WIDGETS = [
 mkdirSync(join(root, "widgets"), { recursive: true });
 for (const wgt of WIDGETS) {
   const dataCode = wgt.data.map(d => {
-    if (d === "verses") return "const VERSES = " + JSON.stringify(verses) + ";";
+    if (d === "verses") {
+      // Compact rows [chapter,verse,sanskrit,translit,english,short,topics]
+      // keep each standalone widget practical (~400KB) and fully offline.
+      const rows = verses.map(v => [v.chapter, v.verse, v.sanskrit, v.transliteration, v.english, v.short, v.topics]);
+      return "const VERSES = " + JSON.stringify(rows) + ".map(r=>({chapter:r[0],verse:r[1],ref:r[0]+'.'+r[1],sanskrit:r[2],transliteration:r[3],english:r[4],short:r[5],topics:r[6]}));";
+    }
     if (d === "festivals") return "const FESTIVALS = " + JSON.stringify(fest.festivals) + ";";
     if (d === "ekadashis") return "const EKADASHIS = " + JSON.stringify(fest.ekadashis) + ";";
     return "";

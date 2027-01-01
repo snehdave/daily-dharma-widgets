@@ -28,12 +28,11 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 
 All widgets support Lock Screen (circular / rectangular / inline) and Home
 Screen (small / medium / large), dark/light aware, and never go blank offline.
-On the Lock Screen rectangular slot, Gita widgets show just the English
-verse — no title — all bold, complete and never cut off: Daily/Hourly pick
-verses whose complete text fits the half-width slot (≤95 characters), and
-Sanskrit/transliteration appear on Home Screen sizes. The verse text is dark
-and bold, and Lock Screen widgets enable the system translucent accessory
-background behind the text for contrast on light wallpapers. iOS may still
+On the Lock Screen rectangular slot, Gita widgets show just the verse's
+short plain-English meaning — no title — all bold, complete and never cut
+off (every verse has an original ≤95-character meaning written for the
+half-width slot). Sanskrit and the full translation appear on Home Screen
+sizes. The verse text is dark and bold. iOS may still
 override widget colors with the Lock Screen tint, so if the verse still
 looks pale, long-press the Lock Screen → Customize → tap the clock/widgets →
 set the widget tint to a dark color.
@@ -57,10 +56,12 @@ users get the update, no other publishing step exists or is needed.
 
 ## Data & attribution
 
-- **159 curated verses** (all 18 chapters) with Sanskrit, IAST transliteration
-  and English. Translation: Annie Besant, *The Bhagavad-Gita* (1922),
-  public domain. Details: [data/VERSES-SOURCE.md](data/VERSES-SOURCE.md).
-  Extend to all 700 with `tools/generate-verses.mjs`.
+- **All 700 verses** (standard 700-verse numbering; chapter 13 = 34) with
+  Sanskrit, IAST transliteration, English, topic tags and an original
+  ≤95-character plain-English meaning for the Lock Screen. Translation:
+  Annie Besant, *The Bhagavad-Gita* (1922), public domain. Details:
+  [data/VERSES-SOURCE.md](data/VERSES-SOURCE.md). Verse data is inlined
+  compactly into each verse widget, so they work fully offline.
 - **36 festivals + 50 Ekadashis (2027–2028)**, India/Smarta dates verified
   against Drik Panchang and corroborating calendars:
   [data/FESTIVALS-SOURCE.md](data/FESTIVALS-SOURCE.md). Arizona may observe

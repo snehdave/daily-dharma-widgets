@@ -25,6 +25,7 @@ for (const r of full) {
     sanskrit: Array.isArray(r.sanskrit) ? r.sanskrit.join(" ") : r.sanskrit,
     transliteration: Array.isArray(r.iast) ? r.iast.join(" ") : r.iast,
     english: String(r.translation_besant_1922 || "").replace(/\s+/g, " ").trim(),
+    short: "", // TODO: write <=95-char plain-English meaning before shipping
     topics: []
   });
 }
