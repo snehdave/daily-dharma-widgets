@@ -39,14 +39,21 @@ set the widget tint to a dark color.
 
 **Setup guide:** [docs/SETUP.md](docs/SETUP.md) — 5 minutes, non-technical.
 
-## Sharing a verse
+## Read any verse — tap the widget
 
-**Tap the verse widget → Share.** Tapping a Gita widget (Day / Hourly /
-Sequential) opens it in Scriptable with the full verse — Sanskrit,
-transliteration, English and the short meaning — and **Share** / **Copy**
-buttons. Share sends the formatted verse (with reference and a link back
-here) to WhatsApp, Messages, Mail, anywhere; Copy puts the same text on
-the clipboard to paste. Running the script inside Scriptable does the same.
+**Tap a Gita verse widget** (Lock Screen or Home Screen) and that exact
+verse opens in the free web reader:
+**[daily-dharma-widgets.pages.dev](https://daily-dharma-widgets.pages.dev/?v=2.47)**
+(e.g. `?v=2.47` — every verse has its own link, `#2.47` works too).
+There you can read Sanskrit, transliteration, English and the short
+meaning, step prev/next through all 700 verses, jump by chapter/verse
+picker, search, filter by topic, and **Share / Copy** the verse or its
+link. Dark navy/gold and light themes, mobile-first, works offline after
+the first visit (add it to your Home Screen if you like). No account.
+
+Running a verse script inside Scriptable still shows the full verse with
+**Share** / **Copy** buttons; the shared text includes the reader link
+for that verse.
 
 ## Publishing / update automation
 
@@ -62,6 +69,28 @@ There is no App Store publishing for Scriptable scripts. The automation is:
 Maintainer flow: edit `src/` or `data/` → `node tools/build.mjs` →
 `node tools/test.mjs` → bump `VERSION` → commit & push. Done — ScriptDude
 users get the update, no other publishing step exists or is needed.
+
+### Reader site deployment (Cloudflare Pages)
+
+The static reader lives in [`site/`](site/) (`index.html` + `app.js` +
+`style.css` + `verses.json`, no build step; `tools/build.mjs` copies
+`data/verses.json` into `site/` so they stay in sync).
+[`.github/workflows/deploy-site.yml`](.github/workflows/deploy-site.yml)
+deploys it to the Cloudflare Pages project **`daily-dharma-widgets`**
+(→ https://daily-dharma-widgets.pages.dev) on every push to `main`
+touching `site/**`.
+
+One-time setup needed from the repo owner:
+
+1. Create the Pages project `daily-dharma-widgets` in Cloudflare
+   (dashboard → Workers & Pages → Create → Pages, or
+   `npx wrangler pages project create daily-dharma-widgets`).
+2. Add GitHub repo secrets (Settings → Secrets and variables → Actions):
+   - `CLOUDFLARE_API_TOKEN` — API token with **Cloudflare Pages: Edit**
+   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID
+
+Until those exist the workflow will fail at the deploy step; the widgets
+themselves are unaffected (they only link to the site).
 
 ## Data & attribution
 

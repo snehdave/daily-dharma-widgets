@@ -4,6 +4,6 @@ async function main() {
   const pool = gwPickVerses(params);
   const verse = pool[gwDailyIndex(pool.length, new Date(), 1)];
   const minsToMidnight = Math.max(15, Math.ceil((new Date().setHours(24, 0, 5, 0) - Date.now()) / 60000));
-  await gwFinishVerse(verse, { params, refreshMinutes: minsToMidnight, footer: "Verse of the day · tap to share" });
+  await gwFinishVerse(verse, { params, refreshMinutes: minsToMidnight, footer: "Verse of the day · tap to read" });
 }
 main();

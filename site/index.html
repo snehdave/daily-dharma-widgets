@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ॐ Bhagavad Gita — Daily Dharma Widgets</title>
+<meta name="description" content="Read all 700 Bhagavad Gita verses — Sanskrit, transliteration, English and a short plain-English meaning. Free, no account.">
+<meta name="theme-color" content="#14102e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3Eॐ%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Daily Dharma Widgets — Gita reader home">
+    <span class="om" aria-hidden="true">ॐ</span>
+    <span class="brand-text">Bhagavad Gita<small>Daily Dharma Widgets · free</small></span>
+  </a>
+  <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle light / dark theme" title="Toggle theme">◐</button>
+</header>
+
+<main class="wrap">
+  <section class="controls" aria-label="Find a verse">
+    <div class="picker-row">
+      <label>Chapter
+        <select id="chapterSel" aria-label="Chapter"></select>
+      </label>
+      <label>Verse
+        <select id="verseSel" aria-label="Verse"></select>
+      </label>
+      <label>Topic
+        <select id="topicSel" aria-label="Topic filter">
+          <option value="">All topics</option>
+          <option value="peace">Peace</option>
+          <option value="strength">Strength</option>
+          <option value="duty">Duty</option>
+          <option value="detachment">Detachment</option>
+          <option value="fearlessness">Fearlessness</option>
+        </select>
+      </label>
+    </div>
+    <div class="search-row">
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off"
+             placeholder="Search verses… try “fruit”, “soul”, 2.47, कर्म"
+             aria-label="Search verses">
+      <button id="randomBtn" class="btn ghost" type="button">🎲 Random</button>
+    </div>
+    <div id="results" class="results" hidden></div>
+  </section>
+
+  <article id="verseCard" class="card" aria-live="polite">
+    <p class="loading">Loading verses…</p>
+  </article>
+
+  <nav class="pager" aria-label="Previous and next verse">
+    <button id="prevBtn" class="btn" type="button">← <span id="prevRef"></span></button>
+    <span id="position" class="position"></span>
+    <button id="nextBtn" class="btn" type="button"><span id="nextRef"></span> →</button>
+  </nav>
+
+  <section class="chapter-list" aria-label="Verses in this chapter">
+    <h2 id="chapterTitle"></h2>
+    <div id="chapterVerses" class="chips"></div>
+  </section>
+
+  <footer class="foot">
+    <p>All 700 verses · Sanskrit + IAST transliteration · English: Annie Besant,
+       <em>The Bhagavad-Gita</em> (1922), public domain · short meanings written for this project.</p>
+    <p><a href="https://github.com/snehdave/daily-dharma-widgets">Get the free iPhone Lock Screen widgets</a>
+       · <a href="https://github.com/snehdave/daily-dharma-widgets#readme">About / source</a></p>
+    <p class="hint">Tip: add this page to your Home Screen — it keeps working offline after the first visit.
+       Link any verse like <code>?v=2.47</code>.</p>
+  </footer>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="app.js" defer></script>
+</body>
+</html>

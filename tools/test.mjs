@@ -136,6 +136,8 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
     if (textObjs[0].lineLimit !== 4 || textObjs[0].minimumScaleFactor !== 0.65) throw new Error("lines/scale mismatch");
     if (!textObjs[0].textColor || textObjs[0].textColor.c !== "#111111") throw new Error("Lock verse not dark: " + JSON.stringify(textObjs[0].textColor));
     if (!widgets.length || widgets.some(w => w.addAccessoryWidgetBackground !== false)) throw new Error("Lock accessory background should be off");
+    if (widgets.some(w => !/^https:\/\/daily-dharma-widgets\.pages\.dev\/\?v=\d+\.\d+$/.test(w.url || "")))
+      throw new Error("Lock tap must open reader verse URL, got: " + widgets.map(w => w.url));
     console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only, accessory background off");
   } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
@@ -157,13 +159,16 @@ async function verseShareScenario(name, choice) {
       throw new Error("bad alert actions: " + alert.actions + " / " + alert.cancelAction);
     if (!/[\u0900-\u097F]/.test(alert.message)) throw new Error("alert message missing Sanskrit");
     if (!alert.message.includes("In short: ")) throw new Error("alert message missing short meaning");
-    if (widgets.some(w => w.url)) throw new Error("widget tap must open script, not a URL: " + widgets.map(w => w.url));
+    const expectUrl = "https://daily-dharma-widgets.pages.dev/?v=" + alert.title.replace("ॐ Bhagavad Gita ", "");
+    if (!widgets.length || widgets.some(w => w.url !== expectUrl))
+      throw new Error("widget tap must open reader verse URL " + expectUrl + ", got: " + widgets.map(w => w.url));
     const shared = choice === 0 ? (shareCalls[0] || [])[0] : pasteboard[0];
     if (choice === 0 && shareCalls.length !== 1) throw new Error("ShareSheet.present not called once");
     if (choice === 1 && pasteboard.length !== 1) throw new Error("Pasteboard copy not called once");
     if (!shared || !shared.startsWith(alert.title)) throw new Error("share text missing reference header: " + shared);
     if (!/[\u0900-\u097F]/.test(shared)) throw new Error("share text missing Sanskrit");
     if (!shared.includes("In short: ")) throw new Error("share text missing short meaning");
+    if (!shared.includes(expectUrl)) throw new Error("share text missing reader verse link");
     if (!shared.includes("https://github.com/snehdave/daily-dharma-widgets")) throw new Error("share text missing repo link");
     console.log("ok verse share:", name, choice === 0 ? "ShareSheet" : "Copy", alert.title);
   } catch (e) { failures++; console.error("FAIL verse share", name, e.message); }

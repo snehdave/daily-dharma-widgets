@@ -1,0 +1,113 @@
+/* Daily Dharma Widgets — Gita reader. Dark navy/gold + parchment light,
+   matching the Scriptable widgets. Mobile-first, no build step. */
+:root {
+  --bg1: #14102e; --bg2: #241a4d; --card: rgba(255, 248, 230, .06);
+  --text: #f5ecd7; --sub: #c9b98a; --accent: #e8b64c; --faint: #9a90bd;
+  --border: rgba(232, 182, 76, .28); --chip: rgba(232, 182, 76, .12);
+  --input-bg: rgba(0, 0, 0, .28);
+}
+html[data-theme="light"] {
+  --bg1: #fdf6e3; --bg2: #f7e8c3; --card: rgba(255, 255, 255, .65);
+  --text: #2d2150; --sub: #7a5c1e; --accent: #b97f10; --faint: #8a7f63;
+  --border: rgba(185, 127, 16, .35); --chip: rgba(185, 127, 16, .12);
+  --input-bg: rgba(255, 255, 255, .8);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; color: var(--text);
+  background: linear-gradient(165deg, var(--bg1), var(--bg2) 70%) fixed;
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+}
+a { color: var(--accent); }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  max-width: 760px; margin: 0 auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+.brand .om { font-size: 34px; color: var(--accent); line-height: 1; }
+.brand-text { font-weight: 700; font-size: 19px; line-height: 1.15; }
+.brand-text small { display: block; font-weight: 500; font-size: 12px; color: var(--faint); letter-spacing: .04em; }
+.icon-btn {
+  border: 1px solid var(--border); background: var(--card); color: var(--accent);
+  width: 42px; height: 42px; border-radius: 50%; font-size: 20px; cursor: pointer; flex: none;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); }
+.controls { margin: 8px 0 14px; }
+.picker-row { display: grid; grid-template-columns: 1.35fr .8fr 1fr; gap: 8px; }
+.picker-row label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+select, input[type="search"] {
+  width: 100%; margin-top: 4px; padding: 11px 10px; font-size: 16px; /* >=16px stops iOS zoom */
+  color: var(--text); background: var(--input-bg);
+  border: 1px solid var(--border); border-radius: 12px; outline: none;
+}
+select:focus, input[type="search"]:focus { border-color: var(--accent); }
+.search-row { display: flex; gap: 8px; margin-top: 10px; }
+.search-row input { flex: 1; margin-top: 0; min-width: 0; }
+.btn {
+  border: 1px solid var(--border); background: var(--chip); color: var(--text);
+  padding: 11px 16px; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.btn:active { transform: scale(.98); }
+.btn.ghost { background: transparent; white-space: nowrap; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #241a4d; }
+.results {
+  margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--card); max-height: 46dvh; overflow: auto; -webkit-overflow-scrolling: touch;
+}
+.results button {
+  display: block; width: 100%; text-align: left; padding: 11px 14px; cursor: pointer;
+  background: none; border: 0; border-bottom: 1px solid var(--border); color: var(--text); font-size: 15px;
+}
+.results button:last-child { border-bottom: 0; }
+.results .r-ref { color: var(--accent); font-weight: 700; margin-right: 8px; }
+.results .r-meta { display: block; color: var(--faint); font-size: 13px; margin-top: 2px; }
+.results .r-none { padding: 14px; color: var(--faint); }
+.card {
+  border: 1px solid var(--border); border-radius: 20px; background: var(--card);
+  padding: 22px 20px 18px; box-shadow: 0 12px 40px rgba(0, 0, 0, .25);
+}
+.card .loading { color: var(--faint); text-align: center; }
+.ref-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ref { font-size: 15px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.chapter-name { color: var(--faint); font-size: 14px; }
+.sanskrit { font-size: 25px; line-height: 1.65; margin: 16px 0 6px; font-weight: 600; }
+.translit { color: var(--sub); font-style: italic; margin: 0 0 16px; }
+.english { font-size: 19px; margin: 0 0 16px; }
+.short-box {
+  border-left: 3px solid var(--accent); background: var(--chip);
+  border-radius: 0 12px 12px 0; padding: 12px 14px; margin: 0 0 16px;
+}
+.short-box .label { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.short-box p { margin: 4px 0 0; font-weight: 600; }
+.topics { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; }
+.topics span {
+  font-size: 13px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--chip); color: var(--sub); text-transform: capitalize;
+}
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions .btn { flex: 1; min-width: 130px; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 6px; }
+.pager .btn { min-width: 104px; }
+.position { color: var(--faint); font-size: 14px; text-align: center; }
+.chapter-list h2 { font-size: 17px; color: var(--sub); margin: 22px 0 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chips button {
+  min-width: 44px; padding: 9px 8px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 15px;
+}
+.chips button.current { background: var(--accent); border-color: var(--accent); color: #241a4d; font-weight: 700; }
+.foot { margin-top: 30px; color: var(--faint); font-size: 14px; }
+.foot code { color: var(--sub); }
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); background: var(--accent); color: #241a4d;
+  font-weight: 700; padding: 11px 18px; border-radius: 999px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  max-width: calc(100vw - 32px); text-align: center; z-index: 10;
+}
+@media (min-width: 640px) {
+  .sanskrit { font-size: 29px; }
+  .english { font-size: 21px; }
+  .card { padding: 30px 34px 24px; }
+}

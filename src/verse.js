@@ -63,9 +63,9 @@ function gwExcerpt(text, max) {
   return cut.replace(/[\s,;:—-]+$/, "") + "…";
 }
 
-// Sharing: tapping a verse widget opens this script in Scriptable (no
-// w.url override, which would send the tap to the repo instead). In-app
-// runs present the full verse with Share / Copy; widget runs just render.
+// Tapping a verse widget (Lock or Home Screen) opens that verse in the
+// static reader: GW_SITE + "/?v=<chapter>.<verse>" (see site/). Running
+// the script inside Scriptable still presents the Share / Copy sheet.
 function gwVerseShareText(verse) {
   const lines = ["ॐ Bhagavad Gita " + verse.ref, ""];
   if (verse.sanskrit) lines.push(verse.sanskrit);
@@ -73,7 +73,8 @@ function gwVerseShareText(verse) {
   if (verse.sanskrit || verse.transliteration) lines.push("");
   if (verse.english) lines.push(verse.english);
   if (verse.short) lines.push("", "In short: " + verse.short);
-  lines.push("", "Shared from Daily Dharma Widgets (free): " + GW_REPO);
+  lines.push("", "Read / share this verse: " + GW_SITE + "/?v=" + verse.ref);
+  lines.push("Shared from Daily Dharma Widgets (free): " + GW_REPO);
   return lines.join("\n");
 }
 async function gwPresentVerseShare(verse) {
@@ -112,8 +113,9 @@ function gwRenderVerse(verse, opts) {
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, opts.refreshMinutes || 60);
-  // No w.url: tapping the widget runs this script in Scriptable,
-  // which presents the Share / Copy sheet (gwFinishVerse).
+  // Tap (Lock + Home Screen) opens this verse in the web reader,
+  // where the user can navigate to any of the 700 verses.
+  w.url = GW_SITE + "/?v=" + verse.ref;
   const showSanskrit = params.sanskrit !== "0";
   const showTranslit = params.translit === "1";
   if (fam === "accessoryInline") {

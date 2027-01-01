@@ -1,6 +1,6 @@
 // Build standalone Scriptable widgets from src/ + data/.
 // Usage: node tools/build.mjs
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +34,9 @@ const WIDGETS = [
 ];
 
 mkdirSync(join(root, "widgets"), { recursive: true });
+// Static reader (site/) loads its own copy of the verse data.
+mkdirSync(join(root, "site"), { recursive: true });
+copyFileSync(join(root, "data", "verses.json"), join(root, "site", "verses.json"));
 for (const wgt of WIDGETS) {
   const dataCode = wgt.data.map(d => {
     if (d === "verses") {
