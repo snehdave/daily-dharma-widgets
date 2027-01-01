@@ -7,10 +7,10 @@ async function main() {
   const idx = elapsed % sorted.length;
   const verse = sorted[idx];
   const pct = Math.round(((idx + 1) / sorted.length) * 100);
-  gwFinish(gwRenderVerse(verse, {
+  await gwFinishVerse(verse, {
     params,
     refreshMinutes: 720,
     footer: "Day " + (idx + 1) + " of " + sorted.length + " · " + pct + "% · set start=YYYY-MM-DD"
-  }));
+  });
 }
 main();

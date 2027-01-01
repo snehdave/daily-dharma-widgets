@@ -29,6 +29,14 @@ Scriptable; there is no App Store-style publishing for scripts.
 
 Home Screen: long-press → **+** → Scriptable → choose size → long-press widget → **Edit Widget** → set Script + Parameter.
 
+## Sharing a verse
+**Tap the verse widget → Share.** Tapping a Gita Verse / Hourly / Sequential
+widget opens it in Scriptable showing the full verse (Sanskrit,
+transliteration, English, short meaning) with **Share** and **Copy**
+buttons. Share sends the formatted verse with its reference to WhatsApp,
+Messages, Mail, etc.; Copy puts it on the clipboard to paste anywhere.
+(Opening the script in Scriptable and running it does the same.)
+
 ## Parameters (type in the widget's Parameter field, separate with `;`)
 | Widget | Example parameter |
 |---|---|

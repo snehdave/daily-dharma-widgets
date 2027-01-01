@@ -39,6 +39,15 @@ set the widget tint to a dark color.
 
 **Setup guide:** [docs/SETUP.md](docs/SETUP.md) — 5 minutes, non-technical.
 
+## Sharing a verse
+
+**Tap the verse widget → Share.** Tapping a Gita widget (Day / Hourly /
+Sequential) opens it in Scriptable with the full verse — Sanskrit,
+transliteration, English and the short meaning — and **Share** / **Copy**
+buttons. Share sends the formatted verse (with reference and a link back
+here) to WhatsApp, Messages, Mail, anywhere; Copy puts the same text on
+the clipboard to paste. Running the script inside Scriptable does the same.
+
 ## Publishing / update automation
 
 There is no App Store publishing for Scriptable scripts. The automation is:

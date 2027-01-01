@@ -13,6 +13,10 @@ function makeSandbox(family, param, opts = {}) {
   const texts = [];
   const textObjs = [];
   const widgets = [];
+  const alerts = [];
+  const shareCalls = [];
+  const pasteboard = [];
+  const alertChoices = (opts.alertChoices || []).slice();
   class Color { constructor(c) { this.c = c; } }
   class LinearGradient {}
   class Stack {
@@ -37,13 +41,23 @@ function makeSandbox(family, param, opts = {}) {
     current: async () => ({ latitude: 33.4484, longitude: -112.0740, altitude: 331, horizontalAccuracy: 65 }),
     reverseGeocode: async () => [{ locality: "Phoenix", administrativeArea: "AZ" }],
   };
+  class Alert {
+    constructor() { this.actions = []; this.cancelAction = null; alerts.push(this); }
+    addAction(t) { this.actions.push(t); }
+    addCancelAction(t) { this.cancelAction = t; }
+    async presentAlert() { return alertChoices.length ? alertChoices.shift() : -1; }
+    async present() { return this.presentAlert(); }
+  }
   return {
-    texts, textObjs, widgets,
+    texts, textObjs, widgets, alerts, shareCalls, pasteboard,
     sandbox: {
       console, Date, Math, JSON, Array, String, Number, parseInt, parseFloat, isNaN, Promise, setTimeout, clearTimeout,
       Location: location,
       args: { widgetParameter: param || "" },
-      config: { widgetFamily: family, runsInWidget: true, runsInApp: false },
+      config: { widgetFamily: family, runsInWidget: !opts.runsInApp, runsInApp: !!opts.runsInApp },
+      Alert,
+      ShareSheet: { present: async items => { shareCalls.push(items); return true; } },
+      Pasteboard: { copyString: t => { pasteboard.push(String(t)); }, copy: t => { pasteboard.push(String(t)); } },
       Device: { isUsingDarkAppearance: () => true },
       Color, LinearGradient, ListWidget,
       Font: { systemFont: s => ({ size: s, bold: false }), boldSystemFont: s => ({ size: s, bold: true }), italicSystemFont: s => ({ size: s, italic: true }) },
@@ -125,6 +139,37 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
     console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only, accessory background off");
   } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
+
+
+// --- Verse sharing: run in app (widget tap) -> Share / Copy sheet ---
+async function verseShareScenario(name, choice) {
+  runs++;
+  const code = readFileSync(join(root, "widgets", name + ".js"), "utf8");
+  const { sandbox, alerts, shareCalls, pasteboard, widgets } =
+    makeSandbox("medium", paramsByWidget[name] || "", { runsInApp: true, alertChoices: [choice, 0] });
+  try {
+    await vm.runInContext(code, vm.createContext(sandbox), { filename: name + ".js" });
+    await new Promise(r => setTimeout(r, 30));
+    const alert = alerts[0];
+    if (!alert) throw new Error("no share alert presented in app");
+    if (!/^ॐ Bhagavad Gita \d+\.\d+$/.test(alert.title)) throw new Error("bad alert title: " + alert.title);
+    if (JSON.stringify(alert.actions) !== JSON.stringify(["Share", "Copy"]) || alert.cancelAction !== "Close")
+      throw new Error("bad alert actions: " + alert.actions + " / " + alert.cancelAction);
+    if (!/[\u0900-\u097F]/.test(alert.message)) throw new Error("alert message missing Sanskrit");
+    if (!alert.message.includes("In short: ")) throw new Error("alert message missing short meaning");
+    if (widgets.some(w => w.url)) throw new Error("widget tap must open script, not a URL: " + widgets.map(w => w.url));
+    const shared = choice === 0 ? (shareCalls[0] || [])[0] : pasteboard[0];
+    if (choice === 0 && shareCalls.length !== 1) throw new Error("ShareSheet.present not called once");
+    if (choice === 1 && pasteboard.length !== 1) throw new Error("Pasteboard copy not called once");
+    if (!shared || !shared.startsWith(alert.title)) throw new Error("share text missing reference header: " + shared);
+    if (!/[\u0900-\u097F]/.test(shared)) throw new Error("share text missing Sanskrit");
+    if (!shared.includes("In short: ")) throw new Error("share text missing short meaning");
+    if (!shared.includes("https://github.com/snehdave/daily-dharma-widgets")) throw new Error("share text missing repo link");
+    console.log("ok verse share:", name, choice === 0 ? "ShareSheet" : "Copy", alert.title);
+  } catch (e) { failures++; console.error("FAIL verse share", name, e.message); }
+}
+for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) await verseShareScenario(name, 0);
+await verseShareScenario("GitaVerseOfTheDay", 1);
 
 // --- Panchang auto-location scenarios ---
 const panchangCode = readFileSync(join(root, "widgets", "Panchang.js"), "utf8");

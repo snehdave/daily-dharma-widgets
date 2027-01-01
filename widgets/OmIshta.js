@@ -8,7 +8,7 @@
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.2.0";
+const GW_VERSION = "1.2.1";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 
 function gwParams() {

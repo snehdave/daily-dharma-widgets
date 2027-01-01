@@ -8,7 +8,7 @@
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.2.0";
+const GW_VERSION = "1.2.1";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 
 function gwParams() {
@@ -241,12 +241,58 @@ function gwExcerpt(text, max) {
   else cut = cut.slice(0, cut.lastIndexOf(" "));
   return cut.replace(/[\s,;:—-]+$/, "") + "…";
 }
+
+// Sharing: tapping a verse widget opens this script in Scriptable (no
+// w.url override, which would send the tap to the repo instead). In-app
+// runs present the full verse with Share / Copy; widget runs just render.
+function gwVerseShareText(verse) {
+  const lines = ["ॐ Bhagavad Gita " + verse.ref, ""];
+  if (verse.sanskrit) lines.push(verse.sanskrit);
+  if (verse.transliteration) lines.push(verse.transliteration);
+  if (verse.sanskrit || verse.transliteration) lines.push("");
+  if (verse.english) lines.push(verse.english);
+  if (verse.short) lines.push("", "In short: " + verse.short);
+  lines.push("", "Shared from Daily Dharma Widgets (free): " + GW_REPO);
+  return lines.join("\n");
+}
+async function gwPresentVerseShare(verse) {
+  if (typeof Alert === "undefined") return false;
+  const text = gwVerseShareText(verse);
+  const alert = new Alert();
+  alert.title = "ॐ Bhagavad Gita " + verse.ref;
+  alert.message = [verse.sanskrit, verse.transliteration, verse.english,
+    verse.short ? "In short: " + verse.short : ""].filter(Boolean).join("\n\n");
+  alert.addAction("Share");
+  alert.addAction("Copy");
+  alert.addCancelAction("Close");
+  const choice = alert.presentAlert ? await alert.presentAlert() : await alert.present();
+  if (choice === 0 && typeof ShareSheet !== "undefined" && ShareSheet.present) {
+    await ShareSheet.present([text]);
+  } else if (choice === 1 && typeof Pasteboard !== "undefined") {
+    if (Pasteboard.copyString) Pasteboard.copyString(text);
+    else if (Pasteboard.copy) Pasteboard.copy(text);
+    const done = new Alert();
+    done.title = "Copied";
+    done.message = "Verse " + verse.ref + " copied — paste it anywhere to share.";
+    done.addAction("OK");
+    if (done.presentAlert) await done.presentAlert(); else await done.present();
+  }
+  return true;
+}
+async function gwFinishVerse(verse, opts) {
+  const w = gwRenderVerse(verse, opts);
+  const inApp = typeof config !== "undefined" && config.runsInApp && !config.runsInWidget;
+  if (inApp && await gwPresentVerseShare(verse)) { Script.complete(); return; }
+  gwFinish(w);
+}
+
 function gwRenderVerse(verse, opts) {
   const params = opts.params || {};
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, opts.refreshMinutes || 60);
-  w.url = GW_REPO;
+  // No w.url: tapping the widget runs this script in Scriptable,
+  // which presents the Share / Copy sheet (gwFinishVerse).
   const showSanskrit = params.sanskrit !== "0";
   const showTranslit = params.translit === "1";
   if (fam === "accessoryInline") {
@@ -297,6 +343,6 @@ async function main() {
   const now = new Date();
   const hourIndex = gwDayNumber(now) * 24 + now.getHours();
   const verse = pool[((hourIndex % pool.length) + pool.length) % pool.length];
-  gwFinish(gwRenderVerse(verse, { params, refreshMinutes: 60 - now.getMinutes(), footer: "Hourly verse · new shloka each hour" }));
+  await gwFinishVerse(verse, { params, refreshMinutes: 60 - now.getMinutes(), footer: "Hourly verse · tap to share" });
 }
 main();
