@@ -6,13 +6,13 @@ Usage: generate-audio.py [workers] [ref ...]"""
 import json, os, subprocess, sys, math, wave, struct, tempfile, shutil
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("ONNXRUNTIME_NUM_THREADS", "1")
-sys.path.insert(0, "/tmp/piper-venv/lib/python3.12/site-packages")
+sys.path.insert(0, os.environ.get("PIPER_SITE_PACKAGES","/tmp/piper-venv/lib/python3.12/site-packages"))
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-ROOT = os.path.expanduser("~/workspace/gita-widgets")
+ROOT = os.environ.get("GITA_ROOT", os.path.expanduser("~/workspace/gita-widgets"))
 OUTDIR = f"{ROOT}/site/audio/sa"
-PIPER = "/tmp/piper-venv/bin/piper"
-VOICE = "/tmp/piper-voices/hi_IN-priyamvada-medium.onnx"
+PIPER = os.environ.get("PIPER_BIN","/tmp/piper-venv/bin/piper")
+VOICE = os.environ.get("PIPER_VOICE","/tmp/piper-voices/hi_IN-priyamvada-medium.onnx")
 VERSES = {v["ref"]: v for v in json.load(open(f"{ROOT}/data/verses.json"))}
 
 def run(cmd, **kw): subprocess.run(cmd, check=True, capture_output=True, text=True, **kw)
