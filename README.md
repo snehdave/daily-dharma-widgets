@@ -45,8 +45,8 @@ set the widget tint to a dark color.
 verse opens in the free web reader:
 **[daily-dharma-widgets.pages.dev](https://daily-dharma-widgets.pages.dev/?v=2.47)**
 (e.g. `?v=2.47` — every verse has its own link, `#2.47` works too).
-There you can read Sanskrit, transliteration, English and the short
-meaning, step prev/next through all 700 verses, jump by chapter/verse
+There you can read Sanskrit, transliteration, English, Hindi and
+Gujarati translations and the short meaning, step prev/next through all 700 verses, jump by chapter/verse
 picker, search, filter by topic, and **Share / Copy** the verse or its
 link. **🔊 Play Sanskrit** plays a self-hosted chant recording of the
 verse (`site/audio/sa/<chapter>-<verse>.mp3`, one per verse, all 700;
@@ -101,9 +101,14 @@ themselves are unaffected (they only link to the site).
 ## Data & attribution
 
 - **All 700 verses** (standard 700-verse numbering; chapter 13 = 34) with
-  Sanskrit, IAST transliteration, English, topic tags and an original
-  ≤95-character plain-English meaning for the Lock Screen. Translation:
-  Annie Besant, *The Bhagavad-Gita* (1922), public domain. Details:
+  Sanskrit, IAST transliteration, English, Hindi and Gujarati, topic tags
+  and an original ≤95-character plain-English meaning for the Lock Screen.
+  English translation: Annie Besant, *The Bhagavad-Gita* (1922), public
+  domain. Hindi meanings from [readgita.com](https://readgita.com), CC BY 4.0.
+  Gujarati translations written for this project. The verse widgets inline
+  only Sanskrit/transliteration/English/short (Hindi+Gujarati would roughly
+  double each ~415 KB verse widget); Hindi/Gujarati are in the reader site
+  and `data/verses.json`. Details:
   [data/VERSES-SOURCE.md](data/VERSES-SOURCE.md). Verse data is inlined
   compactly into each verse widget, so they work fully offline.
 - **36 festivals + 50 Ekadashis (2027–2028)**, India/Smarta dates verified

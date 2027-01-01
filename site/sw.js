@@ -1,6 +1,6 @@
 /* Offline-ish cache for the Gita reader: page shell + all 700 verses.
    Bump CACHE when site files change materially. */
-const CACHE = "ddw-gita-v3"; // v3: self-hosted Sanskrit chant (audio/ never precached)
+const CACHE = "ddw-gita-v4"; // v4: Hindi + Gujarati translations (audio/ never precached)
 const ASSETS = ["./", "index.html", "style.css", "app.js", "verses.json", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {

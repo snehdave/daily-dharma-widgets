@@ -4,7 +4,8 @@
 chapter counts 47,72,43,42,29,47,30,28,34,42,55,20,34,27,20,24,28,78;
 the 701 count includes Arjuna's chapter-13 opening question as an extra
 verse, merged into 13.1 here), each with Devanagari Sanskrit, IAST
-transliteration, an English translation, editorial topic tags
+transliteration, an English translation, a Hindi meaning (`hindi`),
+an original Gujarati translation (`gujarati`), editorial topic tags
 (`peace` / `strength` / `duty` / `detachment` / `fearlessness`; narrative
 verses may have none), and `short`: an original plain-English meaning
 (≤95 chars) written for this pack from Besant's text, not copied from any
@@ -14,7 +15,8 @@ modern translation.
 
 > Bhagavad Gita, translated by Annie Besant, *The Bhagavad-Gita* (4th edition,
 > Madras: G. A. Natesan & Co., 1922). Public domain. Sanskrit text: public domain.
-> Verse data via readgita.com's open dataset (public-domain fields only).
+> Hindi meanings: Bhagavad Gita verse data from readgita.com
+> (https://readgita.com), CC BY 4.0. Gujarati translations written for this project.
 
 ## Source actually used
 
@@ -27,9 +29,13 @@ modern translation.
   `data/verses.json`, sourced by its authors from the Wikisource transcription of
   Besant 1922 ("with its printing errors corrected; Besant's own spelling is kept").
   Citeable via DOI 10.5281/zenodo.25177259.
-- **Fields taken:** only `id`, `chapter`, `verse`, `sanskrit`, `iast`, and
-  `translation_besant_1922`. The dataset's `meaning_english`, `meaning_hindi`,
-  summaries and word glosses were **not** used (see licence split below).
+- **Fields taken:** `id`, `chapter`, `verse`, `sanskrit`, `iast`,
+  `translation_besant_1922`, and `meaning_hindi` (stored as `hindi`).
+  The dataset's `meaning_english`, summaries and word glosses were **not**
+  used (see licence split below).
+- **Gujarati (`gujarati`):** original plain-Gujarati translation written for
+  this project verse by verse from Besant's English and the Hindi meaning
+  (no open Gujarati dataset used); Gujarati script, 1–2 sentences per verse.
 - **Transformations (only these):** the Sanskrit and IAST half-line arrays were
   joined with a single space; runs of whitespace in the English were collapsed.
   Wording, Besant's spellings (e.g. "Pârtha", "Kuntî") and punctuation are
@@ -95,7 +101,8 @@ verse; verified against independent reproductions of the 1922 text), 18.66
 ## Validation (2027-01-01)
 
 - JSON parses; 700 records; chapter counts as above; no duplicate refs;
-  every field non-empty; every `short` ≤95 chars (validated in tools/test.mjs).
+  every field non-empty, including `hindi` (Devanagari) and `gujarati`
+  (Gujarati script) for all 700; every `short` ≤95 chars (validated in tools/test.mjs).
 - Topic counts (a verse may carry several): peace 91, detachment 71,
   strength 55, fearlessness 51, duty 45 — every topic ≥15 as required.
 - Chapters represented: 1:1, 2:32, 3:14, 4:11, 5:11, 6:16, 7:3, 8:4, 9:8,

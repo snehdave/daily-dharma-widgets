@@ -74,7 +74,11 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
 .chapter-name { color: var(--faint); font-size: 14px; }
 .sanskrit { font-size: 25px; line-height: 1.65; margin: 16px 0 6px; font-weight: 600; }
 .translit { color: var(--sub); font-style: italic; margin: 0 0 16px; }
-.english { font-size: 19px; margin: 0 0 16px; }
+.translation { margin: 0 0 16px; }
+.translation h3 { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+.translation p { margin: 0; }
+.english { font-size: 19px; }
+.hindi, .gujarati { font-size: 18px; line-height: 1.65; }
 .short-box {
   border-left: 3px solid var(--accent); background: var(--chip);
   border-radius: 0 12px 12px 0; padding: 12px 14px; margin: 0 0 16px;

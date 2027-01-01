@@ -66,6 +66,8 @@ function shareText(v) {
     "ॐ Bhagavad Gita " + v.ref, "",
     v.sanskrit, v.transliteration, "",
     v.english, "",
+    "हिन्दी: " + (v.hindi || ""), "",
+    "ગુજરાતી: " + (v.gujarati || ""), "",
     "In short: " + v.short, "",
     verseUrl(v.ref),
   ].join("\n");
@@ -124,7 +126,9 @@ function render(idx, push) {
       esc(CHAPTER_NAMES[v.chapter - 1] || "") + "</span></div>" +
     '<p class="sanskrit" lang="sa">' + esc(v.sanskrit) + "</p>" +
     '<p class="translit">' + esc(v.transliteration) + "</p>" +
-    '<p class="english">' + esc(v.english) + "</p>" +
+    '<section class="translation" lang="en"><h3>English</h3><p class="english">' + esc(v.english) + "</p></section>" +
+    '<section class="translation" lang="hi"><h3>हिन्दी · Hindi</h3><p class="hindi">' + esc(v.hindi || "") + "</p></section>" +
+    '<section class="translation" lang="gu"><h3>ગુજરાતી · Gujarati</h3><p class="gujarati">' + esc(v.gujarati || "") + "</p></section>" +
     '<div class="short-box"><span class="label">In short</span><p>' + esc(v.short) + "</p></div>" +
     ((v.topics && v.topics.length)
       ? '<div class="topics">' + v.topics.map(t => "<span>" + esc(t) + "</span>").join("") + "</div>" : "") +
@@ -227,7 +231,8 @@ function runSearch() {
   if (q) {
     pool = pool.filter(v =>
       (v.ref + " " + v.sanskrit + " " + v.transliteration + " " +
-       v.english + " " + v.short + " " + (v.topics || []).join(" "))
+       v.english + " " + (v.hindi || "") + " " + (v.gujarati || "") + " " +
+       v.short + " " + (v.topics || []).join(" "))
         .toLowerCase().includes(q));
   }
   showResults(pool, topic && !q

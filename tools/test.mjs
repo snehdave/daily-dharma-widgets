@@ -114,6 +114,11 @@ const shortSet = new Set(versesData.map(v => (v.short || "").trim()));
   const counts=expectCounts.map((_,i)=>versesData.filter(v=>v.chapter===i+1).length);
   if (JSON.stringify(counts)!==JSON.stringify(expectCounts)) throw new Error("chapter counts "+counts);
   if (versesData.length!==700) throw new Error("verse count "+versesData.length);
+  for (const v of versesData) {
+    if (!v.hindi || !/[\u0900-\u097F]/.test(v.hindi)) throw new Error("hindi missing/not Devanagari: "+v.ref);
+    if (!v.gujarati || !/[\u0A80-\u0AFF]/.test(v.gujarati)) throw new Error("gujarati missing/not Gujarati script: "+v.ref);
+  }
+  console.log("ok hindi+gujarati: 700/700");
   console.log("ok shorts:", shorts.length, "max", Math.max(...shorts.map(s => s.length)), "unique", new Set(shorts).size);
 }
 function lockFontSize(len) { return len <= 70 ? 13.5 : len <= 95 ? 12.5 : 11; }
