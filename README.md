@@ -28,9 +28,13 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 
 All widgets support Lock Screen (circular / rectangular / inline) and Home
 Screen (small / medium / large), dark/light aware, and never go blank offline.
-On the wide Lock Screen rectangular slot, Gita widgets show only the English
-verse, all bold, dynamically sized so the full verse is readable and never
-cut off (Sanskrit/transliteration appear on Home Screen sizes).
+On the Lock Screen rectangular slot, Gita widgets show just the English
+verse — no title — all bold, complete and never cut off: Daily/Hourly pick
+verses whose complete text fits the half-width slot (≤95 characters), and
+Sanskrit/transliteration appear on Home Screen sizes. The verse text is dark
+for light wallpapers; iOS may override widget colors with the Lock Screen
+tint, so if the verse looks pale, long-press the Lock Screen → Customize →
+tap the clock/widgets → set the widget tint to a dark color.
 
 **Setup guide:** [docs/SETUP.md](docs/SETUP.md) — 5 minutes, non-technical.
 

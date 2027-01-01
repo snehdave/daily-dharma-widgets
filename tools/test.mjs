@@ -78,7 +78,7 @@ for (const file of readdirSync(join(root, "widgets")).filter(f => f.endsWith(".j
 // --- Gita Lock Screen rectangular: English only, all bold, never cut off ---
 const versesData = JSON.parse(readFileSync(join(root, "data", "verses.json"), "utf8"));
 const englishSet = new Set(versesData.map(v => v.english.replace(/\s+/g, " ").trim()));
-function lockFontSize(len) { return len <= 90 ? 15 : len <= 140 ? 13.5 : len <= 200 ? 12 : 11; }
+function lockFontSize(len) { return len <= 70 ? 13.5 : len <= 95 ? 12.5 : 11; }
 for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
   runs++;
   const code = readFileSync(join(root, "widgets", name + ".js"), "utf8");
@@ -86,19 +86,21 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
   try {
     await vm.runInContext(code, vm.createContext(sandbox), { filename: name + ".js" });
     await new Promise(r => setTimeout(r, 10));
-    if (textObjs.length !== 2) throw new Error("expected ref + verse only, got " + textObjs.length + " texts");
+    if (textObjs.length !== 1) throw new Error("expected verse only (no title), got " + textObjs.length + " texts: " + textObjs.map(o => o.text).join(" | "));
+    if (/Gita|\b\d+\.\d+\b/.test(textObjs[0].text) && !englishSet.has(textObjs[0].text)) throw new Error("title/reference leaked: " + textObjs[0].text);
     for (const o of textObjs) if (!o.font || !o.font.bold) throw new Error("non-bold Lock Screen text: " + o.text);
-    const verseText = textObjs[1].text;
+    const verseText = textObjs[0].text;
     if (/[ऀ-ॿ]/.test(verseText.replace(/ॐ/g, ""))) throw new Error("Sanskrit leaked into Lock Screen verse");
     if (verseText.includes("…")) throw new Error("ellipsis truncation: " + verseText);
     // Full English, or a complete-sentence prefix of a full English verse.
     const complete = englishSet.has(verseText) ||
-      [...englishSet].some(e => e.startsWith(verseText) && /[.!?]["'”’)]?$/.test(verseText));
+      [...englishSet].some(e => e.startsWith(verseText) && /[.!?;]["'”’)]?$/.test(verseText));
     if (!complete) throw new Error("verse is not full/complete-sentence text: " + verseText);
-    if (name !== "GitaSequential" && verseText.length > 150) throw new Error("Daily/Hourly Lock verse too long: " + verseText.length);
-    if (textObjs[1].font.size !== lockFontSize(verseText.length)) throw new Error("font tier mismatch: " + textObjs[1].font.size + " for len " + verseText.length);
-    if (textObjs[1].lineLimit !== 4 || textObjs[1].minimumScaleFactor !== 0.7) throw new Error("lines/scale mismatch");
-    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[1].font.size + "pt bold");
+    if (name !== "GitaSequential" && verseText.length > 95) throw new Error("Daily/Hourly Lock verse too long: " + verseText.length);
+    if (textObjs[0].font.size !== lockFontSize(verseText.length)) throw new Error("font tier mismatch: " + textObjs[0].font.size + " for len " + verseText.length);
+    if (textObjs[0].lineLimit !== 4 || textObjs[0].minimumScaleFactor !== 0.65) throw new Error("lines/scale mismatch");
+    if (!textObjs[0].textColor || textObjs[0].textColor.c !== "#111111") throw new Error("Lock verse not dark: " + JSON.stringify(textObjs[0].textColor));
+    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only");
   } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
 
