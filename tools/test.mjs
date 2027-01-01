@@ -75,7 +75,7 @@ for (const file of readdirSync(join(root, "widgets")).filter(f => f.endsWith(".j
       if (!texts.length || texts.join("").trim().length < 1) throw new Error("blank widget, texts=" + JSON.stringify(texts));
       // Accessory (Lock Screen) families get the system translucent
       // background for contrast on light wallpapers; Home Screen does not.
-      const expectAccessoryBg = family.startsWith("accessory");
+      const expectAccessoryBg = false; // reverted v1.0.5: translucent background looked bad
       if (!widgets.length || widgets.some(w => w.addAccessoryWidgetBackground !== expectAccessoryBg)) {
         throw new Error("addAccessoryWidgetBackground=" + widgets.map(w => w.addAccessoryWidgetBackground) + ", expected " + expectAccessoryBg);
       }
@@ -112,8 +112,8 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
     if (textObjs[0].font.size !== lockFontSize(verseText.length)) throw new Error("font tier mismatch: " + textObjs[0].font.size + " for len " + verseText.length);
     if (textObjs[0].lineLimit !== 4 || textObjs[0].minimumScaleFactor !== 0.65) throw new Error("lines/scale mismatch");
     if (!textObjs[0].textColor || textObjs[0].textColor.c !== "#111111") throw new Error("Lock verse not dark: " + JSON.stringify(textObjs[0].textColor));
-    if (!widgets.length || widgets.some(w => w.addAccessoryWidgetBackground !== true)) throw new Error("Lock accessory background not enabled");
-    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only, accessory background on");
+    if (!widgets.length || widgets.some(w => w.addAccessoryWidgetBackground !== false)) throw new Error("Lock accessory background should be off");
+    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only, accessory background off");
   } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
 

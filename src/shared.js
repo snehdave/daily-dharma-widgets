@@ -1,5 +1,5 @@
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.0.4";
+const GW_VERSION = "1.0.5";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 
 function gwParams() {
@@ -38,7 +38,7 @@ function gwWidget(dark, refreshMinutes) {
   // accessoryRectangular). No explicit backgroundColor here: that could
   // fight the system accessory background.
   if (gwIsAccessory(gwFamily())) {
-    w.addAccessoryWidgetBackground = true;
+    w.addAccessoryWidgetBackground = false;
     w.setPadding(2, 4, 2, 4);
   } else {
     w.backgroundGradient = g;
