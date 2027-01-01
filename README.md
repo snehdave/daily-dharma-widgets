@@ -1,0 +1,77 @@
+# ॐ Gita Widgets — free Scriptable widget pack
+
+Bhagavad Gita verses, Panchang, festivals, Ekadashi, japa counter and more
+for your iPhone **Lock Screen and Home Screen** — like the Diya app, but
+**fully free, offline, no subscription, no account, no API keys**.
+
+Built for the free [Scriptable](https://apps.apple.com/app/scriptable/id1405459188)
+app. iOS does not allow web apps/PWAs to place Lock Screen widgets, so
+Scriptable is the free route: it renders native widgets from JavaScript.
+
+![Screenshots coming soon — add yours in docs/screenshots/](docs/screenshots/README.md)
+
+## Widgets
+
+| Widget | What it shows | One-click install (ScriptDude) |
+|---|---|---|
+| Gita Verse of the Day | Daily verse, Sanskrit + English, topic filter | [Install](https://scriptdu.de/?name=Gita%20Verse%20of%20the%20Day&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaVerseOfTheDay.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Gita Hourly Verse | New shloka every hour | [Install](https://scriptdu.de/?name=Gita%20Hourly%20Verse&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaHourlyVerse.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Gita Sequential | One verse a day in order + progress | [Install](https://scriptdu.de/?name=Gita%20Sequential&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaSequential.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Panchang | Tithi, nakshatra, sunrise/sunset, Rahu Kalam — **location auto-detected** 📍 (cached 6 h, Gilbert AZ fallback) | [Install](https://scriptdu.de/?name=Panchang&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FPanchang.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Festival Countdown | Next festival + days (2027–2028) | [Install](https://scriptdu.de/?name=Festival%20Countdown&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FFestivalCountdown.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Ekadashi | Next Ekadashi date + name | [Install](https://scriptdu.de/?name=Ekadashi&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FEkadashi.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Japa Counter | Mala 108 counter + streak | [Install](https://scriptdu.de/?name=Japa%20Counter&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FJapaCounter.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Sankalpa of the Day | Daily affirmation | [Install](https://scriptdu.de/?name=Sankalpa%20of%20the%20Day&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FSankalpa.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Om / Ishta | Om glyph or your deity image | [Install](https://scriptdu.de/?name=Om%20%2F%20Ishta&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FOmIshta.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Baby Age | Baby age months/days + milestone | [Install](https://scriptdu.de/?name=Baby%20Age&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FBabyAge.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Countdown | Any event countdown | [Install](https://scriptdu.de/?name=Countdown&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FCountdown.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+
+All widgets support Lock Screen (circular / rectangular / inline) and Home
+Screen (small / medium / large), dark/light aware, and never go blank offline.
+
+**Setup guide:** [docs/SETUP.md](docs/SETUP.md) — 5 minutes, non-technical.
+
+## Publishing / update automation
+
+There is no App Store publishing for Scriptable scripts. The automation is:
+
+1. **ScriptDude one-click links** (table above) install from the raw GitHub
+   URL and can check for updates — users tap the link, Scriptable installs.
+2. **Push to `main`** → raw URLs serve the new version immediately.
+3. Optional in-script check: widget parameter `update=1` compares `VERSION`
+   on GitHub and logs if an update exists.
+4. Manual fallback: copy-paste any file from `widgets/` into Scriptable.
+
+Maintainer flow: edit `src/` or `data/` → `node tools/build.mjs` →
+`node tools/test.mjs` → bump `VERSION` → commit & push. Done — ScriptDude
+users get the update, no other publishing step exists or is needed.
+
+## Data & attribution
+
+- **159 curated verses** (all 18 chapters) with Sanskrit, IAST transliteration
+  and English. Translation: Annie Besant, *The Bhagavad-Gita* (1922),
+  public domain. Details: [data/VERSES-SOURCE.md](data/VERSES-SOURCE.md).
+  Extend to all 700 with `tools/generate-verses.mjs`.
+- **36 festivals + 50 Ekadashis (2027–2028)**, India/Smarta dates verified
+  against Drik Panchang and corroborating calendars:
+  [data/FESTIVALS-SOURCE.md](data/FESTIVALS-SOURCE.md). Arizona may observe
+  ±1 day.
+- **Panchang** computed on-device (low-precision astronomy, Lahiri ayanamsa,
+  NOAA sunrise): [tools/panchang-core.mjs](tools/panchang-core.mjs). Location is
+  picked up automatically via Scriptable's Location API (100 m accuracy,
+  cached 6 hours in Keychain, timezone from device); explicit
+  `lat/lon/tz/place` parameters override it, `auto=0` opts out. iOS asks for
+  location permission on first run — run Panchang once inside the Scriptable
+  app to grant it; until then it falls back to Gilbert, AZ.
+
+## Develop
+
+```sh
+node tools/build.mjs   # src/ + data/ -> widgets/*.js (standalone)
+node tools/test.mjs    # mock Scriptable, run all widgets x all families
+node tools/panchang-core.test.mjs
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Verse/festival data attribution above.
