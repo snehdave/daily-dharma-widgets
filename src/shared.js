@@ -1,5 +1,5 @@
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.3.0";
+const GW_VERSION = "1.4.0";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 

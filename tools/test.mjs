@@ -119,6 +119,12 @@ const shortSet = new Set(versesData.map(v => (v.short || "").trim()));
     if (!v.gujarati || !/[\u0A80-\u0AFF]/.test(v.gujarati)) throw new Error("gujarati missing/not Gujarati script: "+v.ref);
   }
   console.log("ok hindi+gujarati: 700/700");
+  for (const [field, re] of [["short_hi", /[\u0900-\u097F]/], ["short_gu", /[\u0A80-\u0AFF]/]]) {
+    const vals = versesData.map(v => (v[field] || "").trim());
+    if (vals.some(x => !x || x.length > 95 || !re.test(x))) throw new Error(field + " missing/too long/wrong script");
+    if (new Set(vals).size < vals.length * 0.95) throw new Error("excessive duplicate " + field);
+    console.log("ok " + field + ":", vals.length, "max", Math.max(...vals.map(x => x.length)), "unique", new Set(vals).size);
+  }
   console.log("ok shorts:", shorts.length, "max", Math.max(...shorts.map(s => s.length)), "unique", new Set(shorts).size);
 }
 function lockFontSize(len) { return len <= 70 ? 13.5 : len <= 95 ? 12.5 : 11; }
@@ -147,6 +153,32 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
   } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
 
+
+// --- lang=hi|gu: Lock short + Home translation (Daily/Hourly) ---
+for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse"]) {
+  for (const [lang, field, full, re] of [["hi", "short_hi", "hindi", /[\u0900-\u097F]/], ["gu", "short_gu", "gujarati", /[\u0A80-\u0AFF]/]]) {
+    runs++;
+    const code = readFileSync(join(root, "widgets", name + ".js"), "utf8");
+    const shortSetL = new Set(versesData.map(v => v[field].trim()));
+    const fullSetL = new Set(versesData.map(v => v[full].trim()));
+    try {
+      const lock = makeSandbox("accessoryRectangular", "lang=" + lang);
+      await vm.runInContext(code, vm.createContext(lock.sandbox), { filename: name + ".js" });
+      await new Promise(r => setTimeout(r, 10));
+      if (lock.textObjs.length !== 1) throw new Error("lock texts=" + lock.textObjs.length);
+      const t = lock.textObjs[0];
+      if (!shortSetL.has(t.text)) throw new Error("lock text not " + field + ": " + t.text);
+      if (!re.test(t.text) || t.text.length > 95 || !t.font.bold) throw new Error("lock lang check failed: " + t.text);
+      const home = makeSandbox("medium", "lang=" + lang);
+      await vm.runInContext(code, vm.createContext(home.sandbox), { filename: name + ".js" });
+      await new Promise(r => setTimeout(r, 10));
+      if (!home.texts.some(x => fullSetL.has(x.trim()))) throw new Error("home missing " + full + " translation: " + home.texts.join(" | "));
+      if (!home.texts.some(x => shortSetL.has(x.trim()))) throw new Error("home missing " + field);
+      if (!home.texts.some(x => /[\u0900-\u097F]/.test(x))) throw new Error("home missing Sanskrit");
+      console.log("ok lang=" + lang + ":", name, "lock " + t.text.length + " chars, home translation+short");
+    } catch (e) { failures++; console.error("FAIL lang", name, lang, e.message); }
+  }
+}
 
 // --- Verse sharing: run in app (widget tap) -> Share / Copy sheet ---
 async function verseShareScenario(name, choice) {

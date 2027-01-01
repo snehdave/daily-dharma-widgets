@@ -14,8 +14,8 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 
 | Widget | What it shows | One-click install (ScriptDude) |
 |---|---|---|
-| Gita Verse of the Day | Daily verse, Sanskrit + English, topic filter | [Install](https://scriptdu.de/?name=Gita%20Verse%20of%20the%20Day&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaVerseOfTheDay.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
-| Gita Hourly Verse | New shloka every hour | [Install](https://scriptdu.de/?name=Gita%20Hourly%20Verse&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaHourlyVerse.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Gita Verse of the Day | Daily verse, Sanskrit + English/Hindi/Gujarati (`lang=en\|hi\|gu`), topic filter | [Install](https://scriptdu.de/?name=Gita%20Verse%20of%20the%20Day&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaVerseOfTheDay.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Gita Hourly Verse | New shloka every hour, English/Hindi/Gujarati (`lang=en\|hi\|gu`) | [Install](https://scriptdu.de/?name=Gita%20Hourly%20Verse&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaHourlyVerse.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Gita Sequential | One verse a day in order + progress | [Install](https://scriptdu.de/?name=Gita%20Sequential&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaSequential.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Panchang | Tithi, nakshatra, sunrise/sunset, Rahu Kalam — **location auto-detected** 📍 (cached 6 h, Gilbert AZ fallback) | [Install](https://scriptdu.de/?name=Panchang&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FPanchang.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Festival Countdown | Next festival + days (2027–2028) | [Install](https://scriptdu.de/?name=Festival%20Countdown&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FFestivalCountdown.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
@@ -29,10 +29,14 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 All widgets support Lock Screen (circular / rectangular / inline) and Home
 Screen (small / medium / large), dark/light aware, and never go blank offline.
 On the Lock Screen rectangular slot, Gita widgets show just the verse's
-short plain-English meaning — no title — all bold, complete and never cut
-off (every verse has an original ≤95-character meaning written for the
-half-width slot). Sanskrit and the full translation appear on Home Screen
-sizes. The verse text is dark and bold. iOS may still
+short plain meaning — no title — all bold, complete and never cut
+off (every verse has original ≤95-character meanings in English, Hindi
+and Gujarati written for the half-width slot). Set the widget parameter
+`lang=hi` or `lang=gu` on Gita Verse of the Day / Gita Hourly Verse for
+plain Hindi / Gujarati on the Lock Screen (default `lang=en`); combine
+with other parameters like `lang=gu;topic=peace`. Sanskrit, the full
+translation in the chosen language and its short meaning appear on Home
+Screen sizes. The verse text is dark and bold. iOS may still
 override widget colors with the Lock Screen tint, so if the verse still
 looks pale, long-press the Lock Screen → Customize → tap the clock/widgets →
 set the widget tint to a dark color.
@@ -102,13 +106,15 @@ themselves are unaffected (they only link to the site).
 
 - **All 700 verses** (standard 700-verse numbering; chapter 13 = 34) with
   Sanskrit, IAST transliteration, English, Hindi and Gujarati, topic tags
-  and an original ≤95-character plain-English meaning for the Lock Screen.
+  and original ≤95-character plain meanings (English/Hindi/Gujarati) for the Lock Screen.
   English translation: Annie Besant, *The Bhagavad-Gita* (1922), public
   domain. Hindi meanings from [readgita.com](https://readgita.com), CC BY 4.0.
-  Gujarati translations written for this project. The verse widgets inline
-  only Sanskrit/transliteration/English/short (Hindi+Gujarati would roughly
-  double each ~415 KB verse widget); Hindi/Gujarati are in the reader site
-  and `data/verses.json`. Details:
+  Gujarati translations written for this project, plus original short
+  plain Hindi (`short_hi`) and Gujarati (`short_gu`) meanings (≤95 chars)
+  for the Lock Screen. Gita Verse of the Day and Gita Hourly Verse inline
+  Hindi+Gujarati too (for `lang=hi|gu`); Gita Sequential inlines only
+  Sanskrit/transliteration/English/short to stay lean. Hindi/Gujarati are
+  also in the reader site and `data/verses.json`. Details:
   [data/VERSES-SOURCE.md](data/VERSES-SOURCE.md). Verse data is inlined
   compactly into each verse widget, so they work fully offline.
 - **36 festivals + 50 Ekadashis (2027–2028)**, India/Smarta dates verified

@@ -20,8 +20,8 @@ const verses = JSON.parse(read("data/verses.json"));
 const fest = JSON.parse(read("data/festivals.json"));
 
 const WIDGETS = [
-  { file: "GitaVerseOfTheDay", name: "Gita Verse of the Day", color: "deep-purple", glyph: "book", data: ["verses"], extra: verseRender, desc: "Daily Bhagavad Gita verse. Parameter: topic=peace|strength|duty|detachment|fearlessness|all" },
-  { file: "GitaHourlyVerse", name: "Gita Hourly Verse", color: "purple", glyph: "clock", data: ["verses"], extra: verseRender, desc: "New Gita shloka every hour. Parameter: topic=..." },
+  { file: "GitaVerseOfTheDay", name: "Gita Verse of the Day", color: "deep-purple", glyph: "book", data: ["versesFull"], extra: verseRender, desc: "Daily Bhagavad Gita verse. Parameters: lang=en|hi|gu; topic=peace|strength|duty|detachment|fearlessness|all" },
+  { file: "GitaHourlyVerse", name: "Gita Hourly Verse", color: "purple", glyph: "clock", data: ["versesFull"], extra: verseRender, desc: "New Gita shloka every hour. Parameters: lang=en|hi|gu; topic=..." },
   { file: "GitaSequential", name: "Gita Sequential", color: "indigo", glyph: "list.number", data: ["verses"], extra: verseRender, desc: "One verse a day in order with progress. Parameter: start=YYYY-MM-DD" },
   { file: "Panchang", name: "Panchang", color: "orange", glyph: "sun.max", data: [], extra: panchang, desc: "Tithi, nakshatra, sunrise/sunset, Rahu Kalam on-device. Location auto-detected (cached 6h); optional parameters: lat, lon, tz, place, auto=0" },
   { file: "FestivalCountdown", name: "Festival Countdown", color: "pink", glyph: "flame", data: ["festivals"], extra: "", desc: "Next Hindu festival countdown (2027-2028, India dates)." },
@@ -41,9 +41,16 @@ for (const wgt of WIDGETS) {
   const dataCode = wgt.data.map(d => {
     if (d === "verses") {
       // Compact rows [chapter,verse,sanskrit,translit,english,short,topics]
-      // keep each standalone widget practical (~400KB) and fully offline.
+      // keep Sequential practical (~400KB) and fully offline.
       const rows = verses.map(v => [v.chapter, v.verse, v.sanskrit, v.transliteration, v.english, v.short, v.topics]);
       return "const VERSES = " + JSON.stringify(rows) + ".map(r=>({chapter:r[0],verse:r[1],ref:r[0]+'.'+r[1],sanskrit:r[2],transliteration:r[3],english:r[4],short:r[5],topics:r[6]}));";
+    }
+    if (d === "versesFull") {
+      // Daily/Hourly also inline Hindi+Gujarati full translations and
+      // short plain meanings for lang=hi|gu (Lock Screen + Home Screen).
+      // Compact positional rows, no keys repeated 700x.
+      const rows = verses.map(v => [v.chapter, v.verse, v.sanskrit, v.transliteration, v.english, v.short, v.topics, v.hindi, v.gujarati, v.short_hi, v.short_gu]);
+      return "const VERSES = " + JSON.stringify(rows) + ".map(r=>({chapter:r[0],verse:r[1],ref:r[0]+'.'+r[1],sanskrit:r[2],transliteration:r[3],english:r[4],short:r[5],topics:r[6],hindi:r[7],gujarati:r[8],short_hi:r[9],short_gu:r[10]}));";
     }
     if (d === "festivals") return "const FESTIVALS = " + JSON.stringify(fest.festivals) + ";";
     if (d === "ekadashis") return "const EKADASHIS = " + JSON.stringify(fest.ekadashis) + ";";

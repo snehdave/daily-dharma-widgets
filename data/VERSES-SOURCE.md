@@ -7,9 +7,10 @@ verse, merged into 13.1 here), each with Devanagari Sanskrit, IAST
 transliteration, an English translation, a Hindi meaning (`hindi`),
 an original Gujarati translation (`gujarati`), editorial topic tags
 (`peace` / `strength` / `duty` / `detachment` / `fearlessness`; narrative
-verses may have none), and `short`: an original plain-English meaning
-(≤95 chars) written for this pack from Besant's text, not copied from any
-modern translation.
+verses may have none), and short plain meanings (≤95 chars, complete
+sentences) for the Lock Screen: `short` (English, from Besant's text),
+`short_hi` (plain Hindi) and `short_gu` (plain Gujarati), all written for
+this pack, not copied from any modern translation.
 
 ## Attribution to ship with the widget pack
 
@@ -33,6 +34,8 @@ modern translation.
   `translation_besant_1922`, and `meaning_hindi` (stored as `hindi`).
   The dataset's `meaning_english`, summaries and word glosses were **not**
   used (see licence split below).
+- **Short Hindi/Gujarati (`short_hi`/`short_gu`):** original plain-language
+  shortenings of the verse meaning, written for this project (≤95 chars).
 - **Gujarati (`gujarati`):** original plain-Gujarati translation written for
   this project verse by verse from Besant's English and the Hindi meaning
   (no open Gujarati dataset used); Gujarati script, 1–2 sentences per verse.

@@ -40,6 +40,7 @@ Scriptable and running it shows the same verse with Share / Copy.
 ## Parameters (type in the widget's Parameter field, separate with `;`)
 | Widget | Example parameter |
 |---|---|
+| Gita Verse / Hourly | `lang=en` English (default) · `lang=hi` हिन्दी · `lang=gu` ગુજરાતી — Lock Screen short meaning + Home translation in that language; combine e.g. `lang=gu;topic=peace` |
 | Gita Verse / Hourly / Sequential | `topic=peace` (peace, strength, duty, detachment, fearlessness, all) · `sanskrit=0` hide Sanskrit · `translit=1` show transliteration (large) · `theme=light` |
 | Gita Sequential | `start=2027-01-01` |
 | Panchang | *(none needed — location auto-detected 📍)* · override: `lat=33.3528;lon=-111.7890;tz=-7;place=Gilbert, AZ` · `auto=0` disables GPS |

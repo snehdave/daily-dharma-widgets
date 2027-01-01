@@ -1,10 +1,26 @@
 // ---- verse rendering (inlined into verse widgets) ----
 // Lock Screen rectangular slot is only ~half the screen width (screenshot-
-// verified): 3-4 short lines. Every verse carries an original plain-English
-// `short` meaning (<=95 chars, complete standalone sentence) shown there for
-// Daily/Hourly/Sequential alike — no clause truncation. Home Screen keeps
-// Sanskrit + full Besant English.
+// verified): 3-4 short lines. Every verse carries original short plain
+// meanings (<=95 chars, complete standalone sentence) in English (`short`),
+// Hindi (`short_hi`) and Gujarati (`short_gu`) shown there — no clause
+// truncation. Parameter lang=en|hi|gu (default en; Daily/Hourly inline
+// Hindi+Gujarati, Sequential falls back to English). Home Screen keeps
+// Sanskrit + the full translation in the chosen language.
 const GW_LOCK_MAX_ENGLISH = 95;
+function gwLang(params) {
+  const l = String((params && params.lang) || "en").toLowerCase();
+  return (l === "hi" || l === "gu") ? l : "en";
+}
+function gwTranslation(verse, lang) {
+  if (lang === "hi" && verse.hindi) return verse.hindi;
+  if (lang === "gu" && verse.gujarati) return verse.gujarati;
+  return verse.english;
+}
+function gwShort(verse, lang) {
+  if (lang === "hi" && verse.short_hi) return verse.short_hi;
+  if (lang === "gu" && verse.short_gu) return verse.short_gu;
+  return verse.short;
+}
 function gwPickVerses(params) {
   const topic = (params.topic || "all").toLowerCase();
   let pool = VERSES;
@@ -20,12 +36,13 @@ function gwLockFontSize(len) {
   if (len <= GW_LOCK_MAX_ENGLISH) return 12.5;
   return 11; // Sequential full-text fallback only
 }
-// Lock Screen text: the verse's short plain-English meaning. Fallback for
-// any future verse lacking `short`: complete sentence(s)/clause(s) within
-// the cap, or "" if even the first complete clause exceeds it.
-function gwLockText(verse) {
-  if (verse.short) return String(verse.short).replace(/\s+/g, " ").trim();
-  const t = String(verse.english).replace(/\s+/g, " ").trim();
+// Lock Screen text: the verse's short plain meaning in the chosen
+// language. Fallback for any future verse lacking it: complete
+// sentence(s)/clause(s) of the translation within the cap, or "".
+function gwLockText(verse, lang) {
+  const short = gwShort(verse, lang || "en");
+  if (short) return String(short).replace(/\s+/g, " ").trim();
+  const t = String(gwTranslation(verse, lang || "en")).replace(/\s+/g, " ").trim();
   if (t.length <= GW_LOCK_MAX_ENGLISH) return t;
   const clauses = t.match(/[^.!?;]+[.!?;]+["'\u201d\u2019)]?|[^.!?;]+$/g) || [t];
   let out = "";
@@ -66,24 +83,27 @@ function gwExcerpt(text, max) {
 // Tapping a verse widget (Lock or Home Screen) opens that verse in the
 // static reader: GW_SITE + "/?v=<chapter>.<verse>" (see site/). Running
 // the script inside Scriptable still presents the Share / Copy sheet.
-function gwVerseShareText(verse) {
+function gwVerseShareText(verse, lang) {
   const lines = ["ॐ Bhagavad Gita " + verse.ref, ""];
   if (verse.sanskrit) lines.push(verse.sanskrit);
   if (verse.transliteration) lines.push(verse.transliteration);
   if (verse.sanskrit || verse.transliteration) lines.push("");
-  if (verse.english) lines.push(verse.english);
-  if (verse.short) lines.push("", "In short: " + verse.short);
+  const translation = gwTranslation(verse, lang || "en");
+  const short = gwShort(verse, lang || "en");
+  if (translation) lines.push(translation);
+  if (short) lines.push("", "In short: " + short);
   lines.push("", "Read / share this verse: " + GW_SITE + "/?v=" + verse.ref);
   lines.push("Shared from Daily Dharma Widgets (free): " + GW_REPO);
   return lines.join("\n");
 }
-async function gwPresentVerseShare(verse) {
+async function gwPresentVerseShare(verse, lang) {
   if (typeof Alert === "undefined") return false;
-  const text = gwVerseShareText(verse);
+  const text = gwVerseShareText(verse, lang);
   const alert = new Alert();
   alert.title = "ॐ Bhagavad Gita " + verse.ref;
-  alert.message = [verse.sanskrit, verse.transliteration, verse.english,
-    verse.short ? "In short: " + verse.short : ""].filter(Boolean).join("\n\n");
+  const short = gwShort(verse, lang || "en");
+  alert.message = [verse.sanskrit, verse.transliteration, gwTranslation(verse, lang || "en"),
+    short ? "In short: " + short : ""].filter(Boolean).join("\n\n");
   alert.addAction("Share");
   alert.addAction("Copy");
   alert.addCancelAction("Close");
@@ -104,7 +124,7 @@ async function gwPresentVerseShare(verse) {
 async function gwFinishVerse(verse, opts) {
   const w = gwRenderVerse(verse, opts);
   const inApp = typeof config !== "undefined" && config.runsInApp && !config.runsInWidget;
-  if (inApp && await gwPresentVerseShare(verse)) { Script.complete(); return; }
+  if (inApp && await gwPresentVerseShare(verse, gwLang(opts.params || {}))) { Script.complete(); return; }
   gwFinish(w);
 }
 
@@ -116,10 +136,11 @@ function gwRenderVerse(verse, opts) {
   // Tap (Lock + Home Screen) opens this verse in the web reader,
   // where the user can navigate to any of the 700 verses.
   w.url = GW_SITE + "/?v=" + verse.ref;
+  const lang = gwLang(params);
   const showSanskrit = params.sanskrit !== "0";
   const showTranslit = params.translit === "1";
   if (fam === "accessoryInline") {
-    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(verse.short || verse.english, 42), 13, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 1 });
+    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(gwShort(verse, lang) || gwTranslation(verse, lang), 42), 13, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 1 });
     return w;
   }
   if (fam === "accessoryCircular") {
@@ -134,8 +155,8 @@ function gwRenderVerse(verse, opts) {
     // light wallpapers (iOS accessory tint may override the color; README
     // tells users to set a dark Lock Screen widget tint). minimumScaleFactor
     // 0.65 lets iOS shrink-to-fit within 4 lines instead of truncating.
-    const english = gwLockText(verse) || String(verse.english).replace(/\s+/g, " ").trim();
-    gwText(w, english, gwLockFontSize(english.length), new Color("#111111"), { bold: true, lines: 4, scale: 0.65, opacity: 1 });
+    const lockText = gwLockText(verse, lang) || String(gwTranslation(verse, lang)).replace(/\s+/g, " ").trim();
+    gwText(w, lockText, gwLockFontSize(lockText.length), new Color("#111111"), { bold: true, lines: 4, scale: 0.65, opacity: 1 });
     return w;
   }
   const big = fam === "large";
@@ -152,7 +173,12 @@ function gwRenderVerse(verse, opts) {
     gwText(w, verse.transliteration, 12, pal.faint, { italic: true, lines: 3 });
     w.addSpacer(6);
   }
-  gwText(w, verse.english, big ? 16 : 13, pal.text, { lines: big ? 6 : 4 });
+  gwText(w, gwTranslation(verse, lang), big ? 16 : 13, pal.text, { lines: big ? 6 : 4 });
+  const short = gwShort(verse, lang);
+  if (short && (big || fam === "medium")) {
+    w.addSpacer(6);
+    gwText(w, short, big ? 13 : 11, pal.sub, { italic: lang === "en", lines: 3 });
+  }
   w.addSpacer();
   if (opts.footer) gwText(w, opts.footer, 10, pal.faint, { lines: 1 });
   return w;
