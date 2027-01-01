@@ -1,0 +1,42 @@
+name: Deploy Gita reader site to Cloudflare Pages
+
+# Static reader in site/ -> https://daily-dharma-widgets.pages.dev
+# Verse widgets tap through to https://daily-dharma-widgets.pages.dev/?v=<chapter>.<verse>
+#
+# One-time setup (repo owner):
+#   1. Create the Cloudflare Pages project named "daily-dharma-widgets"
+#      (Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> Upload assets,
+#       or: npx wrangler pages project create daily-dharma-widgets).
+#   2. Add GitHub repo secrets (Settings -> Secrets and variables -> Actions):
+#        CLOUDFLARE_API_TOKEN   - API token with "Cloudflare Pages: Edit" permission
+#        CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account ID
+#   After that every push to main touching site/** deploys automatically.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=daily-dharma-widgets --branch=main
