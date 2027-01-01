@@ -32,9 +32,11 @@ On the Lock Screen rectangular slot, Gita widgets show just the English
 verse — no title — all bold, complete and never cut off: Daily/Hourly pick
 verses whose complete text fits the half-width slot (≤95 characters), and
 Sanskrit/transliteration appear on Home Screen sizes. The verse text is dark
-for light wallpapers; iOS may override widget colors with the Lock Screen
-tint, so if the verse looks pale, long-press the Lock Screen → Customize →
-tap the clock/widgets → set the widget tint to a dark color.
+and bold, and Lock Screen widgets enable the system translucent accessory
+background behind the text for contrast on light wallpapers. iOS may still
+override widget colors with the Lock Screen tint, so if the verse still
+looks pale, long-press the Lock Screen → Customize → tap the clock/widgets →
+set the widget tint to a dark color.
 
 **Setup guide:** [docs/SETUP.md](docs/SETUP.md) — 5 minutes, non-technical.
 

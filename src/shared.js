@@ -1,5 +1,5 @@
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.0.3";
+const GW_VERSION = "1.0.4";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 
 function gwParams() {
@@ -31,11 +31,14 @@ function gwWidget(dark, refreshMinutes) {
   g.colors = [pal.bg1, pal.bg2];
   g.locations = [0, 1];
   // Lock Screen accessory widgets are system-tinted: iOS ignores the
-  // gradient and tints text over the wallpaper photo, so use no background
-  // and minimal padding there (12-14pt padding was shrinking verse text
-  // to unreadable on accessoryRectangular).
+  // gradient and tints text over the wallpaper photo, which looked very
+  // pale on light wallpapers. Ask the system for its translucent accessory
+  // background behind the text for contrast, and keep minimal padding
+  // (12-14pt padding was shrinking verse text to unreadable on
+  // accessoryRectangular). No explicit backgroundColor here: that could
+  // fight the system accessory background.
   if (gwIsAccessory(gwFamily())) {
-    w.backgroundColor = new Color("#000000", 0);
+    w.addAccessoryWidgetBackground = true;
     w.setPadding(2, 4, 2, 4);
   } else {
     w.backgroundGradient = g;

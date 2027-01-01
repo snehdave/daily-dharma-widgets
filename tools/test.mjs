@@ -12,6 +12,7 @@ let failures = 0, runs = 0;
 function makeSandbox(family, param, opts = {}) {
   const texts = [];
   const textObjs = [];
+  const widgets = [];
   class Color { constructor(c) { this.c = c; } }
   class LinearGradient {}
   class Stack {
@@ -22,6 +23,11 @@ function makeSandbox(family, param, opts = {}) {
     addImage() { return {}; }
   }
   class ListWidget extends Stack {
+    constructor() {
+      super();
+      this.addAccessoryWidgetBackground = false; // Scriptable default
+      widgets.push(this);
+    }
     setPadding() {}
     presentMedium() {}
   }
@@ -32,7 +38,7 @@ function makeSandbox(family, param, opts = {}) {
     reverseGeocode: async () => [{ locality: "Phoenix", administrativeArea: "AZ" }],
   };
   return {
-    texts, textObjs,
+    texts, textObjs, widgets,
     sandbox: {
       console, Date, Math, JSON, Array, String, Number, parseInt, parseFloat, isNaN, Promise, setTimeout, clearTimeout,
       Location: location,
@@ -61,12 +67,18 @@ for (const file of readdirSync(join(root, "widgets")).filter(f => f.endsWith(".j
   new vm.Script(code, { filename: file }); // syntax check
   for (const family of families) {
     runs++;
-    const { sandbox, texts } = makeSandbox(family, paramsByWidget[file.replace(".js", "")]);
+    const { sandbox, texts, widgets } = makeSandbox(family, paramsByWidget[file.replace(".js", "")]);
     try {
       const ctx = vm.createContext(sandbox);
       await vm.runInContext(code, ctx, { filename: file });
       await new Promise(r => setTimeout(r, 10));
       if (!texts.length || texts.join("").trim().length < 1) throw new Error("blank widget, texts=" + JSON.stringify(texts));
+      // Accessory (Lock Screen) families get the system translucent
+      // background for contrast on light wallpapers; Home Screen does not.
+      const expectAccessoryBg = family.startsWith("accessory");
+      if (!widgets.length || widgets.some(w => w.addAccessoryWidgetBackground !== expectAccessoryBg)) {
+        throw new Error("addAccessoryWidgetBackground=" + widgets.map(w => w.addAccessoryWidgetBackground) + ", expected " + expectAccessoryBg);
+      }
     } catch (e) {
       failures++;
       console.error("FAIL", file, family, e.message);
@@ -82,7 +94,7 @@ function lockFontSize(len) { return len <= 70 ? 13.5 : len <= 95 ? 12.5 : 11; }
 for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
   runs++;
   const code = readFileSync(join(root, "widgets", name + ".js"), "utf8");
-  const { sandbox, textObjs } = makeSandbox("accessoryRectangular", paramsByWidget[name] || "");
+  const { sandbox, textObjs, widgets } = makeSandbox("accessoryRectangular", paramsByWidget[name] || "");
   try {
     await vm.runInContext(code, vm.createContext(sandbox), { filename: name + ".js" });
     await new Promise(r => setTimeout(r, 10));
@@ -100,7 +112,8 @@ for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
     if (textObjs[0].font.size !== lockFontSize(verseText.length)) throw new Error("font tier mismatch: " + textObjs[0].font.size + " for len " + verseText.length);
     if (textObjs[0].lineLimit !== 4 || textObjs[0].minimumScaleFactor !== 0.65) throw new Error("lines/scale mismatch");
     if (!textObjs[0].textColor || textObjs[0].textColor.c !== "#111111") throw new Error("Lock verse not dark: " + JSON.stringify(textObjs[0].textColor));
-    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only");
+    if (!widgets.length || widgets.some(w => w.addAccessoryWidgetBackground !== true)) throw new Error("Lock accessory background not enabled");
+    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[0].font.size + "pt bold dark, verse only, accessory background on");
   } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
 
