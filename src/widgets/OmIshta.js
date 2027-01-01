@@ -1,4 +1,4 @@
-// Om / Ishta Devata image widget.
+// Om Ishta Devata image widget.
 // Put an image named "ishta.jpg" (or param file=name.jpg) in Scriptable's
 // documents folder (iCloud Drive > Scriptable, or On My iPhone > Scriptable).
 // Falls back to a large Om glyph so it is never blank.

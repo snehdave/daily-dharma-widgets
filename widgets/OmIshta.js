@@ -2,9 +2,9 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: yellow; icon-glyph: sun.min;
 //
-// Om / Ishta — Gita Widgets (free, offline, no API keys)
+// Om Ishta — Gita Widgets (free, offline, no API keys)
 // Om glyph or your ishta.jpg image from Scriptable folder.
-// Install/update: https://scriptdu.de/?name=Om%20%2F%20Ishta&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FOmIshta.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets
+// Install/update: https://scriptdu.de/?name=Om%20Ishta&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FOmIshta.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
@@ -178,7 +178,7 @@ function gwFinish(w) {
 
 
 
-// Om / Ishta Devata image widget.
+// Om Ishta Devata image widget.
 // Put an image named "ishta.jpg" (or param file=name.jpg) in Scriptable's
 // documents folder (iCloud Drive > Scriptable, or On My iPhone > Scriptable).
 // Falls back to a large Om glyph so it is never blank.

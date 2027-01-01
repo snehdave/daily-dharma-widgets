@@ -28,7 +28,7 @@ const WIDGETS = [
   { file: "Ekadashi", name: "Ekadashi", color: "teal", glyph: "moon", data: ["ekadashis"], extra: "", desc: "Next Ekadashi date and name." },
   { file: "JapaCounter", name: "Japa Counter", color: "brown", glyph: "circle.grid.cross", data: [], extra: "", desc: "Mala counter 108 with streak. Parameter: mantra=..." },
   { file: "Sankalpa", name: "Sankalpa of the Day", color: "green", glyph: "leaf", data: [], extra: "", desc: "Daily affirmation / sankalpa." },
-  { file: "OmIshta", name: "Om / Ishta", color: "yellow", glyph: "sun.min", data: [], extra: "", desc: "Om glyph or your ishta.jpg image from Scriptable folder." },
+  { file: "OmIshta", name: "Om Ishta", color: "yellow", glyph: "sun.min", data: [], extra: "", desc: "Om glyph or your ishta.jpg image from Scriptable folder." },
   { file: "BabyAge", name: "Baby Age", color: "blue", glyph: "heart", data: [], extra: "", desc: "Baby age in months/days. Parameters: name=...; dob=YYYY-MM-DD" },
   { file: "Countdown", name: "Countdown", color: "gray", glyph: "hourglass", data: [], extra: "", desc: "Generic countdown. Parameters: event=...; date=YYYY-MM-DD" },
 ];
