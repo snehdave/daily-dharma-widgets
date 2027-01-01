@@ -8,7 +8,7 @@
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.0.0";
+const GW_VERSION = "1.0.1";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 
 function gwParams() {
@@ -39,8 +39,17 @@ function gwWidget(dark, refreshMinutes) {
   const g = new LinearGradient();
   g.colors = [pal.bg1, pal.bg2];
   g.locations = [0, 1];
-  w.backgroundGradient = g;
-  w.setPadding(12, 14, 12, 14);
+  // Lock Screen accessory widgets are system-tinted: iOS ignores the
+  // gradient and tints text over the wallpaper photo, so use no background
+  // and minimal padding there (12-14pt padding was shrinking verse text
+  // to unreadable on accessoryRectangular).
+  if (gwIsAccessory(gwFamily())) {
+    w.backgroundColor = new Color("#000000", 0);
+    w.setPadding(2, 4, 2, 4);
+  } else {
+    w.backgroundGradient = g;
+    w.setPadding(12, 14, 12, 14);
+  }
   if (refreshMinutes) w.refreshAfterDate = new Date(Date.now() + refreshMinutes * 60000);
   return { w, pal };
 }
@@ -49,7 +58,8 @@ function gwText(stack, str, size, color, opts) {
   t.font = opts && opts.bold ? Font.boldSystemFont(size) : Font.systemFont(size);
   if (opts && opts.italic) t.font = Font.italicSystemFont(size);
   t.textColor = color;
-  t.minimumScaleFactor = 0.6;
+  t.minimumScaleFactor = (opts && opts.scale) || 0.6;
+  if (opts && opts.opacity !== undefined) t.textOpacity = opts.opacity;
   if (opts && opts.center) t.centerAlignText();
   if (opts && opts.right) t.rightAlignText();
   if (opts && opts.lines) t.lineLimit = opts.lines;
@@ -171,6 +181,17 @@ function gwPickVerses(params) {
   const f = VERSES.filter(v => (v.topics || []).indexOf(topic) >= 0);
   return f.length ? f : VERSES;
 }
+// Short excerpt for Lock Screen slots: cut at a clause/word boundary so
+// larger type fits without mid-word truncation by iOS.
+function gwExcerpt(text, max) {
+  const t = String(text).replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  let cut = t.slice(0, max);
+  const clause = Math.max(cut.lastIndexOf(";"), cut.lastIndexOf(","), cut.lastIndexOf("—"), cut.lastIndexOf("."));
+  if (clause > max * 0.55) cut = cut.slice(0, clause);
+  else cut = cut.slice(0, cut.lastIndexOf(" "));
+  return cut.replace(/[\s,;:—-]+$/, "") + "…";
+}
 function gwRenderVerse(verse, opts) {
   const params = opts.params || {};
   const dark = gwDark(params);
@@ -180,17 +201,20 @@ function gwRenderVerse(verse, opts) {
   const showSanskrit = params.sanskrit !== "0";
   const showTranslit = params.translit === "1";
   if (fam === "accessoryInline") {
-    gwText(w, "ॐ Gita " + verse.ref + " · " + verse.english, 12, pal.text, { lines: 1 });
+    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(verse.english, 42), 13, pal.text, { lines: 1, scale: 0.85, opacity: 1 });
     return w;
   }
   if (fam === "accessoryCircular") {
-    gwText(w, "ॐ", 20, pal.accent, { center: true, bold: true });
-    gwText(w, verse.ref, 12, pal.text, { center: true, bold: true });
+    gwText(w, "ॐ", 22, pal.accent, { center: true, bold: true, scale: 0.9, opacity: 1 });
+    gwText(w, verse.ref, 13, pal.text, { center: true, bold: true, scale: 0.9, opacity: 1 });
     return w;
   }
   if (fam === "accessoryRectangular") {
-    gwText(w, "ॐ Bhagavad Gita " + verse.ref, 11, pal.accent, { bold: true, lines: 1 });
-    gwText(w, verse.english, 12, pal.text, { lines: 3 });
+    // Accessory text is tinted by iOS over the wallpaper; full-opacity
+    // primary text + larger type + short excerpt keeps it readable even
+    // on light photos. Reference slightly dimmer for hierarchy.
+    gwText(w, "ॐ Bhagavad Gita " + verse.ref, 14, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 0.85 });
+    gwText(w, gwExcerpt(verse.english, 105), 13, pal.text, { lines: 3, scale: 0.85, opacity: 1 });
     return w;
   }
   const big = fam === "large";

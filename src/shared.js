@@ -1,5 +1,5 @@
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.0.0";
+const GW_VERSION = "1.0.1";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 
 function gwParams() {
@@ -30,8 +30,17 @@ function gwWidget(dark, refreshMinutes) {
   const g = new LinearGradient();
   g.colors = [pal.bg1, pal.bg2];
   g.locations = [0, 1];
-  w.backgroundGradient = g;
-  w.setPadding(12, 14, 12, 14);
+  // Lock Screen accessory widgets are system-tinted: iOS ignores the
+  // gradient and tints text over the wallpaper photo, so use no background
+  // and minimal padding there (12-14pt padding was shrinking verse text
+  // to unreadable on accessoryRectangular).
+  if (gwIsAccessory(gwFamily())) {
+    w.backgroundColor = new Color("#000000", 0);
+    w.setPadding(2, 4, 2, 4);
+  } else {
+    w.backgroundGradient = g;
+    w.setPadding(12, 14, 12, 14);
+  }
   if (refreshMinutes) w.refreshAfterDate = new Date(Date.now() + refreshMinutes * 60000);
   return { w, pal };
 }
@@ -40,7 +49,8 @@ function gwText(stack, str, size, color, opts) {
   t.font = opts && opts.bold ? Font.boldSystemFont(size) : Font.systemFont(size);
   if (opts && opts.italic) t.font = Font.italicSystemFont(size);
   t.textColor = color;
-  t.minimumScaleFactor = 0.6;
+  t.minimumScaleFactor = (opts && opts.scale) || 0.6;
+  if (opts && opts.opacity !== undefined) t.textOpacity = opts.opacity;
   if (opts && opts.center) t.centerAlignText();
   if (opts && opts.right) t.rightAlignText();
   if (opts && opts.lines) t.lineLimit = opts.lines;
