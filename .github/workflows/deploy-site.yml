@@ -1,22 +1,16 @@
 name: Deploy Gita reader site to Cloudflare Pages
 
 # Static reader in site/ -> https://daily-dharma-widgets.pages.dev
-# Verse widgets tap through to https://daily-dharma-widgets.pages.dev/?v=<chapter>.<verse>
-#
-# One-time setup (repo owner):
-#   1. Create the Cloudflare Pages project named "daily-dharma-widgets"
-#      (Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> Upload assets,
-#       or: npx wrangler pages project create daily-dharma-widgets).
-#   2. Add GitHub repo secrets (Settings -> Secrets and variables -> Actions):
-#        CLOUDFLARE_API_TOKEN   - API token with "Cloudflare Pages: Edit" permission
-#        CLOUDFLARE_ACCOUNT_ID  - your Cloudflare account ID
-#   After that every push to main touching site/** deploys automatically.
+# Sanskrit chant audio (700 MP3s) is generated in CI with tools/generate-audio.py
+# (Piper hi_IN-priyamvada voice) before deploy, so audio binaries stay out of git.
+# Secrets required: CLOUDFLARE_API_TOKEN (Pages: Edit), CLOUDFLARE_ACCOUNT_ID.
 
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
+      - "tools/generate-audio.py"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 
@@ -33,6 +27,28 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Cache chant audio
+        uses: actions/cache@v4
+        with:
+          path: site/audio/sa
+          key: chant-audio-v1-${{ hashFiles('tools/generate-audio.py', 'data/verses.json') }}
+
+      - name: Generate Sanskrit chant audio (700 verses)
+        run: |
+          count=$(ls site/audio/sa/*.mp3 2>/dev/null | wc -l)
+          echo "cached audio files: $count"
+          if [ "$count" -lt 700 ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg rubberband-cli
+            python3 -m venv /tmp/piper-venv
+            /tmp/piper-venv/bin/pip install -q piper-tts numpy
+            mkdir -p /tmp/piper-voices
+            base=https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium
+            curl -sL -o /tmp/piper-voices/hi_IN-priyamvada-medium.onnx $base/hi_IN-priyamvada-medium.onnx
+            curl -sL -o /tmp/piper-voices/hi_IN-priyamvada-medium.onnx.json $base/hi_IN-priyamvada-medium.onnx.json
+            GITA_ROOT=$GITHUB_WORKSPACE /tmp/piper-venv/bin/python tools/generate-audio.py 4
+          fi
+          ls site/audio/sa/*.mp3 | wc -l
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
