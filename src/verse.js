@@ -1,9 +1,43 @@
 // ---- verse rendering (inlined into verse widgets) ----
+// Lock Screen rectangular slot: only verses whose full English fits fully
+// readable (bold, >= ~11.5pt effective over 4 lines) are selected for
+// Daily/Hourly there. Home Screen keeps the full pool. Sequential cannot
+// skip verses, so it relies on dynamic sizing + complete sentences below.
+const GW_LOCK_MAX_ENGLISH = 150;
 function gwPickVerses(params) {
   const topic = (params.topic || "all").toLowerCase();
-  if (topic === "all") return VERSES;
-  const f = VERSES.filter(v => (v.topics || []).indexOf(topic) >= 0);
-  return f.length ? f : VERSES;
+  let pool = VERSES;
+  if (topic !== "all") {
+    const f = VERSES.filter(v => (v.topics || []).indexOf(topic) >= 0);
+    if (f.length) pool = f;
+  }
+  if (gwFamily() === "accessoryRectangular") {
+    const fits = pool.filter(v => v.english.length <= GW_LOCK_MAX_ENGLISH);
+    if (fits.length) pool = fits;
+  }
+  return pool;
+}
+// Dynamic fit for the widest Lock Screen slot: shorter verse, larger type.
+function gwLockFontSize(len) {
+  if (len <= 90) return 15;
+  if (len <= 140) return 13.5;
+  if (len <= 200) return 12;
+  return 11;
+}
+// Complete sentence(s) only, never a mid-word/ellipsis cut. If even the
+// first sentence exceeds the cap, return the full text untouched and let
+// dynamic sizing + minimumScaleFactor fit it rather than truncating meaning.
+function gwCompleteSentences(text, max) {
+  const t = String(text).replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const sentences = t.match(/[^.!?]+[.!?]+["'”’)]?|[^.!?]+$/g) || [t];
+  let out = "";
+  for (const s of sentences) {
+    const next = out ? out + " " + s.trim() : s.trim();
+    if (next.length > max) break;
+    out = next;
+  }
+  return out || t;
 }
 // Short excerpt for Lock Screen slots: cut at a clause/word boundary so
 // larger type fits without mid-word truncation by iOS.
@@ -25,7 +59,7 @@ function gwRenderVerse(verse, opts) {
   const showSanskrit = params.sanskrit !== "0";
   const showTranslit = params.translit === "1";
   if (fam === "accessoryInline") {
-    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(verse.english, 42), 13, pal.text, { lines: 1, scale: 0.85, opacity: 1 });
+    gwText(w, "ॐ Gita " + verse.ref + " · " + gwExcerpt(verse.english, 42), 13, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 1 });
     return w;
   }
   if (fam === "accessoryCircular") {
@@ -34,11 +68,15 @@ function gwRenderVerse(verse, opts) {
     return w;
   }
   if (fam === "accessoryRectangular") {
-    // Accessory text is tinted by iOS over the wallpaper; full-opacity
-    // primary text + larger type + short excerpt keeps it readable even
-    // on light photos. Reference slightly dimmer for hierarchy.
-    gwText(w, "ॐ Bhagavad Gita " + verse.ref, 14, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 0.85 });
-    gwText(w, gwExcerpt(verse.english, 105), 13, pal.text, { lines: 3, scale: 0.85, opacity: 1 });
+    // Widest Lock Screen slot, per user: ONLY the English verse, ALL BOLD,
+    // fully readable, never cut off. No Sanskrit/transliteration here.
+    // Daily/Hourly selection is pre-filtered to verses that fit; Sequential
+    // long verses keep complete sentence(s) or the full text. Font size is
+    // chosen by length and minimumScaleFactor 0.7 lets iOS shrink-to-fit
+    // within 4 lines instead of truncating.
+    const english = gwCompleteSentences(verse.english, GW_LOCK_MAX_ENGLISH);
+    gwText(w, "ॐ Gita " + verse.ref, 10.5, pal.text, { bold: true, lines: 1, scale: 0.85, opacity: 0.9 });
+    gwText(w, english, gwLockFontSize(english.length), pal.text, { bold: true, lines: 4, scale: 0.7, opacity: 1 });
     return w;
   }
   const big = fam === "large";

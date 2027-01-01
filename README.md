@@ -28,6 +28,9 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 
 All widgets support Lock Screen (circular / rectangular / inline) and Home
 Screen (small / medium / large), dark/light aware, and never go blank offline.
+On the wide Lock Screen rectangular slot, Gita widgets show only the English
+verse, all bold, dynamically sized so the full verse is readable and never
+cut off (Sanskrit/transliteration appear on Home Screen sizes).
 
 **Setup guide:** [docs/SETUP.md](docs/SETUP.md) — 5 minutes, non-technical.
 

@@ -11,11 +11,12 @@ let failures = 0, runs = 0;
 
 function makeSandbox(family, param, opts = {}) {
   const texts = [];
+  const textObjs = [];
   class Color { constructor(c) { this.c = c; } }
   class LinearGradient {}
   class Stack {
     layoutHorizontally() {} layoutVertically() {}
-    addText(t) { texts.push(String(t)); return { set font(v) {}, set textColor(v) {}, set minimumScaleFactor(v) {}, set lineLimit(v) {}, centerAlignText() {}, rightAlignText() {} }; }
+    addText(t) { texts.push(String(t)); const o = { text: String(t), centerAlignText() {}, rightAlignText() {}, leftAlignText() {} }; textObjs.push(o); return o; }
     addStack() { return new Stack(); }
     addSpacer() {}
     addImage() { return {}; }
@@ -31,7 +32,7 @@ function makeSandbox(family, param, opts = {}) {
     reverseGeocode: async () => [{ locality: "Phoenix", administrativeArea: "AZ" }],
   };
   return {
-    texts,
+    texts, textObjs,
     sandbox: {
       console, Date, Math, JSON, Array, String, Number, parseInt, parseFloat, isNaN, Promise, setTimeout, clearTimeout,
       Location: location,
@@ -39,7 +40,7 @@ function makeSandbox(family, param, opts = {}) {
       config: { widgetFamily: family, runsInWidget: true, runsInApp: false },
       Device: { isUsingDarkAppearance: () => true },
       Color, LinearGradient, ListWidget,
-      Font: { systemFont: s => s, boldSystemFont: s => s, italicSystemFont: s => s },
+      Font: { systemFont: s => ({ size: s, bold: false }), boldSystemFont: s => ({ size: s, bold: true }), italicSystemFont: s => ({ size: s, italic: true }) },
       Script: { setWidget() {}, complete() {} },
       Keychain: { contains: k => k in store, get: k => store[k], set: (k, v) => { store[k] = v; } },
       FileManager: { local: () => ({ documentsDirectory: () => "/tmp", joinPath: (a, b) => a + "/" + b, fileExists: () => false, readImage: () => null }) },
@@ -72,6 +73,33 @@ for (const file of readdirSync(join(root, "widgets")).filter(f => f.endsWith(".j
     }
   }
   console.log("ok", file);
+}
+
+// --- Gita Lock Screen rectangular: English only, all bold, never cut off ---
+const versesData = JSON.parse(readFileSync(join(root, "data", "verses.json"), "utf8"));
+const englishSet = new Set(versesData.map(v => v.english.replace(/\s+/g, " ").trim()));
+function lockFontSize(len) { return len <= 90 ? 15 : len <= 140 ? 13.5 : len <= 200 ? 12 : 11; }
+for (const name of ["GitaVerseOfTheDay", "GitaHourlyVerse", "GitaSequential"]) {
+  runs++;
+  const code = readFileSync(join(root, "widgets", name + ".js"), "utf8");
+  const { sandbox, textObjs } = makeSandbox("accessoryRectangular", paramsByWidget[name] || "");
+  try {
+    await vm.runInContext(code, vm.createContext(sandbox), { filename: name + ".js" });
+    await new Promise(r => setTimeout(r, 10));
+    if (textObjs.length !== 2) throw new Error("expected ref + verse only, got " + textObjs.length + " texts");
+    for (const o of textObjs) if (!o.font || !o.font.bold) throw new Error("non-bold Lock Screen text: " + o.text);
+    const verseText = textObjs[1].text;
+    if (/[ऀ-ॿ]/.test(verseText.replace(/ॐ/g, ""))) throw new Error("Sanskrit leaked into Lock Screen verse");
+    if (verseText.includes("…")) throw new Error("ellipsis truncation: " + verseText);
+    // Full English, or a complete-sentence prefix of a full English verse.
+    const complete = englishSet.has(verseText) ||
+      [...englishSet].some(e => e.startsWith(verseText) && /[.!?]["'”’)]?$/.test(verseText));
+    if (!complete) throw new Error("verse is not full/complete-sentence text: " + verseText);
+    if (name !== "GitaSequential" && verseText.length > 150) throw new Error("Daily/Hourly Lock verse too long: " + verseText.length);
+    if (textObjs[1].font.size !== lockFontSize(verseText.length)) throw new Error("font tier mismatch: " + textObjs[1].font.size + " for len " + verseText.length);
+    if (textObjs[1].lineLimit !== 4 || textObjs[1].minimumScaleFactor !== 0.7) throw new Error("lines/scale mismatch");
+    console.log("ok Lock rectangular:", name, verseText.length + " chars @" + textObjs[1].font.size + "pt bold");
+  } catch (e) { failures++; console.error("FAIL Lock rectangular", name, e.message); }
 }
 
 // --- Panchang auto-location scenarios ---
