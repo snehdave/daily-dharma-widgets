@@ -71,7 +71,7 @@ export function sunLongitude(date) {
 }
 
 // --- Moon: Schlyter elements + major longitude perturbations (tropical, deg)
-export function moonLongitude(date) {
+function moonPositionRaw(date) {
   const d = julianDay(date) - 2451543.5; // days since 2000 Jan 0.0
   // Sun mean elements (needed for perturbation arguments)
   const Ms = norm360(356.0470 + 0.9856002585 * d);
@@ -100,7 +100,9 @@ export function moonLongitude(date) {
   const u = v + w; // argument of latitude
   const xh = r * (cosD(N) * cosD(u) - sinD(N) * sinD(u) * cosD(incl));
   const yh = r * (sinD(N) * cosD(u) + cosD(N) * sinD(u) * cosD(incl));
+  const zh = r * (sinD(u) * sinD(incl));
   let lon = norm360(Math.atan2(yh, xh) / DEG);
+  const lat = Math.atan2(zh, Math.hypot(xh, yh)) / DEG;
 
   // Major perturbations in longitude
   const D = norm360(Lm - Ls); // mean elongation
@@ -118,8 +120,10 @@ export function moonLongitude(date) {
     -0.031 * sinD(Mm + Ms) +
     -0.015 * sinD(2 * F - 2 * D) +
      0.011 * sinD(Mm - 4 * D);
-  return norm360(lon);
+  return { longitude: norm360(lon), latitude: lat, distanceEarthRadii: r };
 }
+export function moonLongitude(date) { return moonPositionRaw(date).longitude; }
+export function moonPosition(date) { return moonPositionRaw(date); }
 
 // --- Lahiri (Chitrapaksha) ayanamsa, linear approximation (deg)
 export function ayanamsa(date) {
@@ -221,4 +225,183 @@ export function rahuKalam(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHo
   const start = new Date(sunrise.getTime() + (segment - 1) * segMs);
   const end = new Date(start.getTime() + segMs);
   return { start, end, segment, weekday };
+}
+
+// --- Full Drik-style day panchang -------------------------------------
+// Day limbs (tithi/nakshatra/yoga/karana) are those prevailing at local
+// sunrise, each with its end instant and the following limb, matching
+// Drik Panchang convention. Boundary times inherit the low-precision
+// Moon error: typically within ~15-30 min near a transition.
+const VARA = [
+  ['Sunday', 'Ravivara'], ['Monday', 'Somavara'], ['Tuesday', 'Mangalavara'],
+  ['Wednesday', 'Budhavara'], ['Thursday', 'Guruvara'], ['Friday', 'Shukravara'],
+  ['Saturday', 'Shanivara'],
+];
+const YOGA_NAMES = ['Vishkambha','Priti','Ayushman','Saubhagya','Shobhana','Atiganda','Sukarma','Dhriti','Shula','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyana','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Indra','Vaidhriti'];
+const KARANA_MOVABLE = ['Bava','Balava','Kaulava','Taitila','Gara','Vanija','Vishti'];
+const RASHI = ['Mesha (Aries)','Vrishabha (Taurus)','Mithuna (Gemini)','Karka (Cancer)','Simha (Leo)','Kanya (Virgo)','Tula (Libra)','Vrishchika (Scorpio)','Dhanu (Sagittarius)','Makara (Capricorn)','Kumbha (Aquarius)','Meena (Pisces)'];
+const MASA = ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashwin','Kartika','Margashirsha','Pausha','Magha','Phalguna'];
+const RITU = ['Vasanta','Grishma','Grishma','Varsha','Varsha','Sharad','Sharad','Hemanta','Hemanta','Shishira','Shishira','Vasanta']; // by tropical Sun sign Aries..Pisces
+
+const siderealSun = (date) => norm360(sunLongitude(date) - ayanamsa(date));
+const siderealMoon = (date) => norm360(moonLongitude(date) - ayanamsa(date));
+const elongationOf = (date) => norm360(moonLongitude(date) - sunLongitude(date));
+const yogaAngle = (date) => norm360(siderealSun(date) + siderealMoon(date));
+
+// Next instant angleFn crosses the next multiple of spanDeg after `date`.
+function nextBoundary(date, angleFn, spanDeg) {
+  const t0 = toDate(date).getTime();
+  const a0 = angleFn(new Date(t0));
+  const target = (Math.floor(a0 / spanDeg + 1e-9) + 1) * spanDeg;
+  const diff = (t) => { // signed degrees still to go, in (-180, 180]
+    let d = norm360(target - angleFn(new Date(t)));
+    return d > 180 ? d - 360 : d;
+  };
+  let lo = t0, hi = t0 + 60 * 3600000; // every limb ends within ~2.5 days
+  if (diff(hi) > 0) return null;
+  for (let i = 0; i < 48; i++) {
+    const mid = (lo + hi) / 2;
+    if (diff(mid) > 0) lo = mid; else hi = mid;
+  }
+  return new Date((lo + hi) / 2);
+}
+
+export function yoga(date) {
+  const angle = yogaAngle(date);
+  const index = Math.floor(angle / (360 / 27)) + 1;
+  return { index, name: YOGA_NAMES[index - 1], angle };
+}
+export function karana(date) {
+  const half = Math.floor(elongationOf(date) / 6); // 0..59
+  let name;
+  if (half === 0) name = 'Kimstughna';
+  else if (half === 57) name = 'Shakuni';
+  else if (half === 58) name = 'Chatushpada';
+  else if (half === 59) name = 'Naga';
+  else name = KARANA_MOVABLE[(half - 1) % 7];
+  return { index: half + 1, half, name, bhadra: name === 'Vishti' };
+}
+
+const SEGMENTS = { // 1-based eighth of daylight, by JS weekday (0=Sun)
+  rahu: [8, 2, 7, 5, 6, 4, 3],
+  yamaganda: [5, 4, 3, 2, 1, 7, 6],
+  gulika: [7, 6, 5, 4, 3, 2, 1],
+};
+function daylightSegment(sunrise, sunset, segment) {
+  if (!sunrise || !sunset) return { start: null, end: null, segment };
+  const segMs = (sunset.getTime() - sunrise.getTime()) / 8;
+  const start = new Date(sunrise.getTime() + (segment - 1) * segMs);
+  return { start, end: new Date(start.getTime() + segMs), segment };
+}
+
+// Moonrise/moonset: scan Moon altitude (geocentric, no topocentric
+// parallax) across the local day and bisect horizon crossings.
+// Approximate: typically within ~10-20 min of published times.
+function moonAltitudeDeg(date, lat, lon) {
+  const { longitude, latitude } = moonPosition(date);
+  const eps = 23.4393 * DEG;
+  const lam = longitude * DEG, bet = latitude * DEG;
+  const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam)) / DEG;
+  const dec = Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam)) / DEG;
+  const jd = julianDay(date);
+  const gmst = norm360(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+  const ha = norm360(gmst + lon - norm360(ra));
+  const alt = Math.asin(sinD(lat) * sinD(dec) + cosD(lat) * cosD(dec) * cosD(ha > 180 ? ha - 360 : ha));
+  return alt / DEG;
+}
+export function moonriseMoonset(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = GILBERT.tzOffsetHours) {
+  const { year, month, day } = localParts(date, tzOffsetHours);
+  const dayStartUtc = Date.UTC(year, month, day) - tzOffsetHours * 3600000;
+  const HORIZON = -0.3; // upper limb + refraction, parallax ignored
+  let moonrise = null, moonset = null;
+  let prevT = dayStartUtc - 2 * 3600000;
+  let prevAlt = moonAltitudeDeg(new Date(prevT), lat, lon) - HORIZON;
+  for (let t = prevT + 600000; t <= dayStartUtc + 26 * 3600000; t += 600000) {
+    const alt = moonAltitudeDeg(new Date(t), lat, lon) - HORIZON;
+    if ((prevAlt < 0 && alt >= 0) || (prevAlt >= 0 && alt < 0)) {
+      let lo = prevT, hi = t;
+      for (let i = 0; i < 32; i++) {
+        const mid = (lo + hi) / 2;
+        const a = moonAltitudeDeg(new Date(mid), lat, lon) - HORIZON;
+        if ((a < 0) === (prevAlt < 0)) lo = mid; else hi = mid;
+      }
+      const at = new Date((lo + hi) / 2);
+      const inDay = at.getTime() >= dayStartUtc && at.getTime() < dayStartUtc + 86400000;
+      if (prevAlt < 0) { if (inDay && !moonrise) moonrise = at; }
+      else if (inDay && !moonset) moonset = at;
+    }
+    prevT = t; prevAlt = alt;
+  }
+  return { moonrise, moonset };
+}
+
+export function panchangDay(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = GILBERT.tzOffsetHours) {
+  const { year, month, day, weekday } = localParts(date, tzOffsetHours);
+  const sun = sunriseSunset(date, lat, lon, tzOffsetHours);
+  const sunrise = sun.sunrise, sunset = sun.sunset;
+  const at = sunrise || toDate(date); // limbs at sunrise (Drik convention)
+  const t = tithi(at), n = nakshatra(at), y = yoga(at), k = karana(at);
+  const tEnd = nextBoundary(at, elongationOf, 12);
+  const nEnd = nextBoundary(at, siderealMoon, 360 / 27);
+  const yEnd = nextBoundary(at, yogaAngle, 360 / 27);
+  const kEnd = nextBoundary(at, elongationOf, 6);
+  const after = (end, fn) => end ? fn(new Date(end.getTime() + 60000)) : null;
+  const daylightMs = sunrise && sunset ? sunset.getTime() - sunrise.getTime() : null;
+  const dayMuhurtaMs = daylightMs ? daylightMs / 15 : null;
+  const abhijit = daylightMs ? {
+    start: new Date(sunrise.getTime() + 7 * dayMuhurtaMs),
+    end: new Date(sunrise.getTime() + 8 * dayMuhurtaMs),
+  } : { start: null, end: null };
+  // Brahma Muhurta: 14th of 15 night muhurtas (sunset -> next sunrise).
+  const tomorrow = sunriseSunset(new Date(toDate(date).getTime() + 86400000), lat, lon, tzOffsetHours);
+  let brahma = { start: null, end: null };
+  if (sunset && tomorrow.sunrise) {
+    const nightMuhurtaMs = (tomorrow.sunrise.getTime() - sunset.getTime()) / 15;
+    brahma = {
+      start: new Date(tomorrow.sunrise.getTime() - 2 * nightMuhurtaMs),
+      end: new Date(tomorrow.sunrise.getTime() - nightMuhurtaMs),
+    };
+    // Report the Brahma Muhurta of THIS civil morning (night before sunrise).
+    const yesterday = sunriseSunset(new Date(toDate(date).getTime() - 86400000), lat, lon, tzOffsetHours);
+    if (yesterday.sunset && sunrise) {
+      const nm = (sunrise.getTime() - yesterday.sunset.getTime()) / 15;
+      brahma = { start: new Date(sunrise.getTime() - 2 * nm), end: new Date(sunrise.getTime() - nm) };
+    }
+  }
+  const moon = moonriseMoonset(date, lat, lon, tzOffsetHours);
+  const sunSid = siderealSun(at), moonSid = siderealMoon(at);
+  const sunSign = Math.floor(sunSid / 30), moonSign = Math.floor(moonSid / 30);
+  const amantaIndex = sunSign; // Dhanu Sun -> Margashirsha (Amanta)
+  const purnimantaIndex = t.paksha === 'Krishna' ? (amantaIndex + 1) % 12 : amantaIndex;
+  const vikramSamvat = year + (month <= 2 ? 56 : 57); // approx near Chaitra
+  const shakaSamvat = year - (month <= 2 ? 79 : 78);
+  const rahu = daylightSegment(sunrise, sunset, SEGMENTS.rahu[weekday]);
+  const yamaganda = daylightSegment(sunrise, sunset, SEGMENTS.yamaganda[weekday]);
+  const gulika = daylightSegment(sunrise, sunset, SEGMENTS.gulika[weekday]);
+  return {
+    year, month, day, weekday,
+    vara: VARA[weekday][0], varaSanskrit: VARA[weekday][1],
+    sunrise, sunset, moonrise: moon.moonrise, moonset: moon.moonset,
+    dayDurationMs: daylightMs,
+    tithi: { ...t, endsAt: tEnd, next: after(tEnd, tithi) },
+    nakshatra: { ...n, endsAt: nEnd, next: after(nEnd, nakshatra) },
+    yoga: { ...y, endsAt: yEnd, next: after(yEnd, yoga) },
+    karana: { ...k, endsAt: kEnd, next: after(kEnd, karana) },
+    paksha: t.paksha,
+    masaAmanta: MASA[amantaIndex], masaPurnimanta: MASA[purnimantaIndex],
+    vikramSamvat, shakaSamvat,
+    ritu: RITU[Math.floor(sunLongitude(at) / 30)], // Drik ritu by tropical Sun sign
+    ayana: (sunLongitude(at) >= 90 && sunLongitude(at) < 270) ? 'Dakshinayana' : 'Uttarayana',
+    sunRashi: RASHI[sunSign], moonRashi: RASHI[moonSign],
+    rahuKalam: rahu, yamaganda, gulika, abhijit, brahmaMuhurta: brahma,
+    auspicious: [
+      'Abhijit Muhurta', 'Brahma Muhurta',
+      ...(t.index === 26 ? ['Saphala Ekadashi (Krishna Ekadashi)'] : []),
+      ...(t.name === 'Ekadashi' ? ['Ekadashi vrat'] : []),
+    ],
+    inauspicious: [
+      'Rahu Kalam', 'Yamaganda', 'Gulika Kalam',
+      ...(k.bhadra ? ['Vishti (Bhadra) karana'] : []),
+    ],
+  };
 }

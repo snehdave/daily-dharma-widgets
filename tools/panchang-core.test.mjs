@@ -1,5 +1,5 @@
 // Run: node panchang-core.test.mjs
-import { sunLongitude, moonLongitude, ayanamsa, tithi, nakshatra, sunriseSunset, rahuKalam } from './panchang-core.mjs';
+import { sunLongitude, moonLongitude, ayanamsa, tithi, nakshatra, sunriseSunset, rahuKalam, panchangDay } from './panchang-core.mjs';
 
 const fmt = (d) => d.toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false });
 let fail = 0;
@@ -46,6 +46,18 @@ const t1 = tithi(jan1NoonMST), n1 = nakshatra(jan1NoonMST);
 console.log(`INFO  2027-01-01 noon MST: moon=${ml.toFixed(2)} deg, tithi=${t1.index} ${t1.paksha} ${t1.name} (elong ${t1.elongation.toFixed(1)}), nakshatra=${n1.index} ${n1.name} pada ${n1.pada}`);
 // Jan 1 is 6 days before Jan 7 new moon -> Krishna paksha, late tithi (~24-27).
 check('tithi Jan 1 Krishna late', t1.paksha === 'Krishna' && t1.index >= 23 && t1.index <= 28, `${t1.index} ${t1.paksha} ${t1.name}`);
+
+// 6. Full day Gilbert Sat 2027-01-02 vs published (Global Panchang /
+//    Drik-style): Krishna Ekadashi till Jan 3 03:39, Vishakha, Rahu
+//    10:01-11:16, sunrise ~07:31 sunset ~17:30, Pausha Purnimanta /
+//    Margashirsha Amanta, Vikram Samvat 2083, Shaka 1948.
+const jan2 = panchangDay(new Date('2027-01-02T12:00:00-07:00'));
+check('Jan2 vara/tithi', jan2.vara === 'Saturday' && jan2.tithi.name === 'Ekadashi' && jan2.paksha === 'Krishna', `${jan2.vara} ${jan2.paksha} ${jan2.tithi.name}`);
+check('Jan2 tithi end', Math.abs(mins(fmt(jan2.tithi.endsAt)) - mins('03:39')) <= 20, `${fmt(jan2.tithi.endsAt)} Jan3 (expected ~03:39)`);
+check('Jan2 nakshatra/yoga/karana', jan2.nakshatra.name === 'Vishakha' && jan2.yoga.name === 'Dhriti' && jan2.karana.name === 'Bava', `${jan2.nakshatra.name}/${jan2.yoga.name}/${jan2.karana.name}`);
+check('Jan2 sun/moon', Math.abs(mins(fmt(jan2.sunrise)) - mins('07:31')) <= 2 && Math.abs(mins(fmt(jan2.sunset)) - mins('17:30')) <= 2 && !!jan2.moonrise && !!jan2.moonset, `rise ${fmt(jan2.sunrise)} set ${fmt(jan2.sunset)} moonrise ${fmt(jan2.moonrise)} moonset ${fmt(jan2.moonset)}`);
+check('Jan2 rahu/yama/gulika/abhijit/brahma', Math.abs(mins(fmt(jan2.rahuKalam.start)) - mins('10:01')) <= 3 && jan2.yamaganda.segment === 6 && jan2.gulika.segment === 1 && Math.abs(mins(fmt(jan2.abhijit.start)) - mins('12:10')) <= 5 && Math.abs(mins(fmt(jan2.brahmaMuhurta.start)) - mins('05:38')) <= 5, `rahu ${fmt(jan2.rahuKalam.start)}-${fmt(jan2.rahuKalam.end)} abhijit ${fmt(jan2.abhijit.start)} brahma ${fmt(jan2.brahmaMuhurta.start)}`);
+check('Jan2 masa/samvat', jan2.masaPurnimanta === 'Pausha' && jan2.masaAmanta === 'Margashirsha' && jan2.vikramSamvat === 2083 && jan2.shakaSamvat === 1948, `${jan2.masaPurnimanta}/${jan2.masaAmanta} VS${jan2.vikramSamvat} Shaka${jan2.shakaSamvat}`);
 
 console.log(fail ? `\n${fail} FAILURES` : '\nAll checks passed');
 process.exit(fail ? 1 : 0);

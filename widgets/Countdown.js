@@ -8,7 +8,7 @@
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.4.0";
+const GW_VERSION = "1.5.0";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 
@@ -114,13 +114,20 @@ async function gwMaybeUpdateCheck(params) {
     if (latest && latest !== GW_VERSION) console.log("Gita Widgets update available: " + latest + " (installed " + GW_VERSION + ") " + GW_REPO);
   } catch (e) { /* offline: stay silent, never blank */ }
 }
-// Location resolution: explicit lat/lon params win; otherwise auto-detect via
-// Scriptable Location (100 m accuracy is plenty for sunrise/panchang), cached
-// in Keychain for 6 h so widgets render instantly/offline and GPS is not hit
-// on every refresh. Permission denied/unavailable -> stale cache, else
-// Gilbert, AZ fallback. tz defaults to the device timezone. auto=0 opts out.
-const GW_LOC_CACHE_KEY = "gw-location-cache-v1";
-const GW_LOC_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+// Location resolution: explicit lat/lon params win; otherwise a FRESH
+// Scriptable Location fix is attempted on every run (kilometre accuracy:
+// plenty for sunrise/panchang, fast, and it still succeeds when iOS
+// Precise Location is OFF -- hundred-metre requests can time out then).
+// Reverse-geocode is time-boxed so it can never hang the widget.
+// Fallback chain: fresh fix -> last cached fix (any age, labelled) ->
+// Gilbert, AZ (labelled, with the actual error). Nothing is silently
+// masked: source + coords + error are returned for display.
+// NOTE iOS: widgets need Settings > Privacy & Security > Location
+// Services > Scriptable = "While Using the App or Widgets". Plain
+// "While Using the App" lets the app locate but Location.current()
+// fails/times out inside the widget extension -- the classic
+// "allowed but not working" case. loc=refresh clears the cache first.
+const GW_LOC_CACHE_KEY = "gw-location-cache-v2";
 const GW_LOC_FALLBACK = { lat: 33.3528, lon: -111.7890, place: "Gilbert, AZ" };
 function gwDeviceTz() { return -new Date().getTimezoneOffset() / 60; }
 function gwReadLocCache() {
@@ -134,41 +141,73 @@ function gwReadLocCache() {
 function gwWriteLocCache(loc) {
   try { Keychain.set(GW_LOC_CACHE_KEY, JSON.stringify(loc)); } catch (e) { /* non-fatal */ }
 }
+function gwClearLocCache() {
+  try { if (typeof Keychain !== "undefined" && Keychain.remove) Keychain.remove(GW_LOC_CACHE_KEY); } catch (e) { /* non-fatal */ }
+}
+function gwWithTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timeout")), ms)),
+  ]);
+}
+function gwLocErrorKind(e) {
+  const msg = String((e && e.message) || e || "");
+  if (/timeout/i.test(msg)) return "timeout";
+  if (/denied|kCLErrorDomain error 1|not authorized|permission/i.test(msg)) return "denied";
+  return "unavailable";
+}
 async function gwResolveLocation(params) {
   params = params || {};
   const tz = params.tz !== undefined && isFinite(parseFloat(params.tz)) ? parseFloat(params.tz) : gwDeviceTz();
   const pLat = parseFloat(params.lat), pLon = parseFloat(params.lon);
   if (isFinite(pLat) && isFinite(pLon)) {
-    return { lat: pLat, lon: pLon, tz: tz, place: params.place || (pLat.toFixed(2) + ", " + pLon.toFixed(2)), source: "param" };
+    return { lat: pLat, lon: pLon, tz: tz, place: params.place || (pLat.toFixed(2) + ", " + pLon.toFixed(2)), source: "param", error: null };
   }
-  const cache = gwReadLocCache();
-  if (params.auto !== "0" && params.loc !== "refresh" && cache && Date.now() - cache.ts < GW_LOC_MAX_AGE_MS) {
-    return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Current location", source: "cache" };
-  }
+  const refresh = params.loc === "refresh";
+  if (refresh) gwClearLocCache();
+  const cache = refresh ? null : gwReadLocCache();
+  let error = null;
   if (params.auto !== "0" && typeof Location !== "undefined" && Location.current) {
     try {
-      if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
-      const fix = await Promise.race([
-        Location.current(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("location timeout")), 8000)),
-      ]);
+      // Kilometre accuracy first (fast + works with Precise Location off);
+      // fall back to hundred-metre setter on older Scriptable builds.
+      if (Location.setAccuracyToKilometer) Location.setAccuracyToKilometer();
+      else if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
+      const inWidget = typeof config !== "undefined" && config.runsInWidget;
+      const fix = await gwWithTimeout(Location.current(), inWidget ? 5000 : 12000, "location");
       if (fix && isFinite(fix.latitude) && isFinite(fix.longitude)) {
         let place = params.place || null;
         if (!place && Location.reverseGeocode) {
           try {
-            const marks = await Location.reverseGeocode(fix.latitude, fix.longitude);
+            const marks = await gwWithTimeout(Location.reverseGeocode(fix.latitude, fix.longitude), 2500, "geocode");
             const m = marks && marks[0];
             if (m) place = [m.locality || m.subLocality || m.name, m.administrativeArea].filter(Boolean).join(", ");
-          } catch (e) { /* geocode is cosmetic only */ }
+          } catch (e) { /* geocode is cosmetic only; coords shown instead */ }
         }
-        const loc = { lat: fix.latitude, lon: fix.longitude, place: place || "Current location", ts: Date.now() };
+        const loc = { lat: fix.latitude, lon: fix.longitude, place: place || (fix.latitude.toFixed(3) + ", " + fix.longitude.toFixed(3)), ts: Date.now() };
         gwWriteLocCache(loc);
-        return { lat: loc.lat, lon: loc.lon, tz: tz, place: loc.place, source: "auto" };
+        return { lat: loc.lat, lon: loc.lon, tz: tz, place: loc.place, source: "gps", error: null, ts: loc.ts };
       }
-    } catch (e) { /* denied/unavailable/timeout: fall through */ }
+      error = "unavailable";
+    } catch (e) { error = gwLocErrorKind(e); }
+  } else if (params.auto === "0") {
+    error = "auto-off";
+  } else {
+    error = "unavailable";
   }
-  if (cache) return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Current location", source: "stale-cache" };
-  return { lat: GW_LOC_FALLBACK.lat, lon: GW_LOC_FALLBACK.lon, tz: tz, place: params.place || GW_LOC_FALLBACK.place, source: "fallback" };
+  if (cache) return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Last known location", source: "cache", error: error, ts: cache.ts };
+  return { lat: GW_LOC_FALLBACK.lat, lon: GW_LOC_FALLBACK.lon, tz: tz, place: params.place || GW_LOC_FALLBACK.place, source: "fallback", error: error };
+}
+function gwLocSourceLabel(loc) {
+  const coords = loc.lat.toFixed(3) + ", " + loc.lon.toFixed(3);
+  if (loc.source === "gps") return "📍 " + loc.place + " · GPS · " + coords;
+  if (loc.source === "param") return "📍 " + loc.place + " · manual · " + coords;
+  if (loc.source === "cache") {
+    const ageH = loc.ts ? Math.max(0, (Date.now() - loc.ts) / 3600000) : null;
+    const age = ageH === null ? "" : ageH < 1 ? " · " + Math.round(ageH * 60) + "m old" : " · " + ageH.toFixed(1) + "h old";
+    return "📍 " + loc.place + " · last known" + age + " · " + coords;
+  }
+  return "⚠️ Location " + (loc.error || "unavailable") + " — showing " + loc.place + " fallback · " + coords;
 }
 function gwFinish(w) {
   if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);

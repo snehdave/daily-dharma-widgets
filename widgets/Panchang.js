@@ -3,12 +3,12 @@
 // icon-color: orange; icon-glyph: sun.max;
 //
 // Panchang — Gita Widgets (free, offline, no API keys)
-// Tithi, nakshatra, sunrise/sunset, Rahu Kalam on-device. Location auto-detected (cached 6h); optional parameters: lat, lon, tz, place, auto=0
+// Full Drik-style Panchang on-device: vara, tithi/nakshatra/yoga/karana with end times, sunrise/sunset, moonrise/moonset, Rahu/Yamaganda/Gulika, Abhijit/Brahma Muhurta, masa/samvat. Fresh GPS location each run; parameters: lat, lon, tz, place, auto=0, loc=refresh
 // Install/update: https://scriptdu.de/?name=Panchang&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FPanchang.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.4.0";
+const GW_VERSION = "1.5.0";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 
@@ -114,13 +114,20 @@ async function gwMaybeUpdateCheck(params) {
     if (latest && latest !== GW_VERSION) console.log("Gita Widgets update available: " + latest + " (installed " + GW_VERSION + ") " + GW_REPO);
   } catch (e) { /* offline: stay silent, never blank */ }
 }
-// Location resolution: explicit lat/lon params win; otherwise auto-detect via
-// Scriptable Location (100 m accuracy is plenty for sunrise/panchang), cached
-// in Keychain for 6 h so widgets render instantly/offline and GPS is not hit
-// on every refresh. Permission denied/unavailable -> stale cache, else
-// Gilbert, AZ fallback. tz defaults to the device timezone. auto=0 opts out.
-const GW_LOC_CACHE_KEY = "gw-location-cache-v1";
-const GW_LOC_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+// Location resolution: explicit lat/lon params win; otherwise a FRESH
+// Scriptable Location fix is attempted on every run (kilometre accuracy:
+// plenty for sunrise/panchang, fast, and it still succeeds when iOS
+// Precise Location is OFF -- hundred-metre requests can time out then).
+// Reverse-geocode is time-boxed so it can never hang the widget.
+// Fallback chain: fresh fix -> last cached fix (any age, labelled) ->
+// Gilbert, AZ (labelled, with the actual error). Nothing is silently
+// masked: source + coords + error are returned for display.
+// NOTE iOS: widgets need Settings > Privacy & Security > Location
+// Services > Scriptable = "While Using the App or Widgets". Plain
+// "While Using the App" lets the app locate but Location.current()
+// fails/times out inside the widget extension -- the classic
+// "allowed but not working" case. loc=refresh clears the cache first.
+const GW_LOC_CACHE_KEY = "gw-location-cache-v2";
 const GW_LOC_FALLBACK = { lat: 33.3528, lon: -111.7890, place: "Gilbert, AZ" };
 function gwDeviceTz() { return -new Date().getTimezoneOffset() / 60; }
 function gwReadLocCache() {
@@ -134,41 +141,73 @@ function gwReadLocCache() {
 function gwWriteLocCache(loc) {
   try { Keychain.set(GW_LOC_CACHE_KEY, JSON.stringify(loc)); } catch (e) { /* non-fatal */ }
 }
+function gwClearLocCache() {
+  try { if (typeof Keychain !== "undefined" && Keychain.remove) Keychain.remove(GW_LOC_CACHE_KEY); } catch (e) { /* non-fatal */ }
+}
+function gwWithTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timeout")), ms)),
+  ]);
+}
+function gwLocErrorKind(e) {
+  const msg = String((e && e.message) || e || "");
+  if (/timeout/i.test(msg)) return "timeout";
+  if (/denied|kCLErrorDomain error 1|not authorized|permission/i.test(msg)) return "denied";
+  return "unavailable";
+}
 async function gwResolveLocation(params) {
   params = params || {};
   const tz = params.tz !== undefined && isFinite(parseFloat(params.tz)) ? parseFloat(params.tz) : gwDeviceTz();
   const pLat = parseFloat(params.lat), pLon = parseFloat(params.lon);
   if (isFinite(pLat) && isFinite(pLon)) {
-    return { lat: pLat, lon: pLon, tz: tz, place: params.place || (pLat.toFixed(2) + ", " + pLon.toFixed(2)), source: "param" };
+    return { lat: pLat, lon: pLon, tz: tz, place: params.place || (pLat.toFixed(2) + ", " + pLon.toFixed(2)), source: "param", error: null };
   }
-  const cache = gwReadLocCache();
-  if (params.auto !== "0" && params.loc !== "refresh" && cache && Date.now() - cache.ts < GW_LOC_MAX_AGE_MS) {
-    return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Current location", source: "cache" };
-  }
+  const refresh = params.loc === "refresh";
+  if (refresh) gwClearLocCache();
+  const cache = refresh ? null : gwReadLocCache();
+  let error = null;
   if (params.auto !== "0" && typeof Location !== "undefined" && Location.current) {
     try {
-      if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
-      const fix = await Promise.race([
-        Location.current(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("location timeout")), 8000)),
-      ]);
+      // Kilometre accuracy first (fast + works with Precise Location off);
+      // fall back to hundred-metre setter on older Scriptable builds.
+      if (Location.setAccuracyToKilometer) Location.setAccuracyToKilometer();
+      else if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
+      const inWidget = typeof config !== "undefined" && config.runsInWidget;
+      const fix = await gwWithTimeout(Location.current(), inWidget ? 5000 : 12000, "location");
       if (fix && isFinite(fix.latitude) && isFinite(fix.longitude)) {
         let place = params.place || null;
         if (!place && Location.reverseGeocode) {
           try {
-            const marks = await Location.reverseGeocode(fix.latitude, fix.longitude);
+            const marks = await gwWithTimeout(Location.reverseGeocode(fix.latitude, fix.longitude), 2500, "geocode");
             const m = marks && marks[0];
             if (m) place = [m.locality || m.subLocality || m.name, m.administrativeArea].filter(Boolean).join(", ");
-          } catch (e) { /* geocode is cosmetic only */ }
+          } catch (e) { /* geocode is cosmetic only; coords shown instead */ }
         }
-        const loc = { lat: fix.latitude, lon: fix.longitude, place: place || "Current location", ts: Date.now() };
+        const loc = { lat: fix.latitude, lon: fix.longitude, place: place || (fix.latitude.toFixed(3) + ", " + fix.longitude.toFixed(3)), ts: Date.now() };
         gwWriteLocCache(loc);
-        return { lat: loc.lat, lon: loc.lon, tz: tz, place: loc.place, source: "auto" };
+        return { lat: loc.lat, lon: loc.lon, tz: tz, place: loc.place, source: "gps", error: null, ts: loc.ts };
       }
-    } catch (e) { /* denied/unavailable/timeout: fall through */ }
+      error = "unavailable";
+    } catch (e) { error = gwLocErrorKind(e); }
+  } else if (params.auto === "0") {
+    error = "auto-off";
+  } else {
+    error = "unavailable";
   }
-  if (cache) return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Current location", source: "stale-cache" };
-  return { lat: GW_LOC_FALLBACK.lat, lon: GW_LOC_FALLBACK.lon, tz: tz, place: params.place || GW_LOC_FALLBACK.place, source: "fallback" };
+  if (cache) return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Last known location", source: "cache", error: error, ts: cache.ts };
+  return { lat: GW_LOC_FALLBACK.lat, lon: GW_LOC_FALLBACK.lon, tz: tz, place: params.place || GW_LOC_FALLBACK.place, source: "fallback", error: error };
+}
+function gwLocSourceLabel(loc) {
+  const coords = loc.lat.toFixed(3) + ", " + loc.lon.toFixed(3);
+  if (loc.source === "gps") return "📍 " + loc.place + " · GPS · " + coords;
+  if (loc.source === "param") return "📍 " + loc.place + " · manual · " + coords;
+  if (loc.source === "cache") {
+    const ageH = loc.ts ? Math.max(0, (Date.now() - loc.ts) / 3600000) : null;
+    const age = ageH === null ? "" : ageH < 1 ? " · " + Math.round(ageH * 60) + "m old" : " · " + ageH.toFixed(1) + "h old";
+    return "📍 " + loc.place + " · last known" + age + " · " + coords;
+  }
+  return "⚠️ Location " + (loc.error || "unavailable") + " — showing " + loc.place + " fallback · " + coords;
 }
 function gwFinish(w) {
   if (typeof config !== "undefined" && config.runsInWidget) Script.setWidget(w);
@@ -251,7 +290,7 @@ function sunLongitude(date) {
 }
 
 // --- Moon: Schlyter elements + major longitude perturbations (tropical, deg)
-function moonLongitude(date) {
+function moonPositionRaw(date) {
   const d = julianDay(date) - 2451543.5; // days since 2000 Jan 0.0
   // Sun mean elements (needed for perturbation arguments)
   const Ms = norm360(356.0470 + 0.9856002585 * d);
@@ -280,7 +319,9 @@ function moonLongitude(date) {
   const u = v + w; // argument of latitude
   const xh = r * (cosD(N) * cosD(u) - sinD(N) * sinD(u) * cosD(incl));
   const yh = r * (sinD(N) * cosD(u) + cosD(N) * sinD(u) * cosD(incl));
+  const zh = r * (sinD(u) * sinD(incl));
   let lon = norm360(Math.atan2(yh, xh) / DEG);
+  const lat = Math.atan2(zh, Math.hypot(xh, yh)) / DEG;
 
   // Major perturbations in longitude
   const D = norm360(Lm - Ls); // mean elongation
@@ -298,8 +339,10 @@ function moonLongitude(date) {
     -0.031 * sinD(Mm + Ms) +
     -0.015 * sinD(2 * F - 2 * D) +
      0.011 * sinD(Mm - 4 * D);
-  return norm360(lon);
+  return { longitude: norm360(lon), latitude: lat, distanceEarthRadii: r };
 }
+function moonLongitude(date) { return moonPositionRaw(date).longitude; }
+function moonPosition(date) { return moonPositionRaw(date); }
 
 // --- Lahiri (Chitrapaksha) ayanamsa, linear approximation (deg)
 function ayanamsa(date) {
@@ -403,44 +446,275 @@ function rahuKalam(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = G
   return { start, end, segment, weekday };
 }
 
+// --- Full Drik-style day panchang -------------------------------------
+// Day limbs (tithi/nakshatra/yoga/karana) are those prevailing at local
+// sunrise, each with its end instant and the following limb, matching
+// Drik Panchang convention. Boundary times inherit the low-precision
+// Moon error: typically within ~15-30 min near a transition.
+const VARA = [
+  ['Sunday', 'Ravivara'], ['Monday', 'Somavara'], ['Tuesday', 'Mangalavara'],
+  ['Wednesday', 'Budhavara'], ['Thursday', 'Guruvara'], ['Friday', 'Shukravara'],
+  ['Saturday', 'Shanivara'],
+];
+const YOGA_NAMES = ['Vishkambha','Priti','Ayushman','Saubhagya','Shobhana','Atiganda','Sukarma','Dhriti','Shula','Ganda','Vriddhi','Dhruva','Vyaghata','Harshana','Vajra','Siddhi','Vyatipata','Variyana','Parigha','Shiva','Siddha','Sadhya','Shubha','Shukla','Brahma','Indra','Vaidhriti'];
+const KARANA_MOVABLE = ['Bava','Balava','Kaulava','Taitila','Gara','Vanija','Vishti'];
+const RASHI = ['Mesha (Aries)','Vrishabha (Taurus)','Mithuna (Gemini)','Karka (Cancer)','Simha (Leo)','Kanya (Virgo)','Tula (Libra)','Vrishchika (Scorpio)','Dhanu (Sagittarius)','Makara (Capricorn)','Kumbha (Aquarius)','Meena (Pisces)'];
+const MASA = ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashwin','Kartika','Margashirsha','Pausha','Magha','Phalguna'];
+const RITU = ['Vasanta','Grishma','Grishma','Varsha','Varsha','Sharad','Sharad','Hemanta','Hemanta','Shishira','Shishira','Vasanta']; // by tropical Sun sign Aries..Pisces
+
+const siderealSun = (date) => norm360(sunLongitude(date) - ayanamsa(date));
+const siderealMoon = (date) => norm360(moonLongitude(date) - ayanamsa(date));
+const elongationOf = (date) => norm360(moonLongitude(date) - sunLongitude(date));
+const yogaAngle = (date) => norm360(siderealSun(date) + siderealMoon(date));
+
+// Next instant angleFn crosses the next multiple of spanDeg after `date`.
+function nextBoundary(date, angleFn, spanDeg) {
+  const t0 = toDate(date).getTime();
+  const a0 = angleFn(new Date(t0));
+  const target = (Math.floor(a0 / spanDeg + 1e-9) + 1) * spanDeg;
+  const diff = (t) => { // signed degrees still to go, in (-180, 180]
+    let d = norm360(target - angleFn(new Date(t)));
+    return d > 180 ? d - 360 : d;
+  };
+  let lo = t0, hi = t0 + 60 * 3600000; // every limb ends within ~2.5 days
+  if (diff(hi) > 0) return null;
+  for (let i = 0; i < 48; i++) {
+    const mid = (lo + hi) / 2;
+    if (diff(mid) > 0) lo = mid; else hi = mid;
+  }
+  return new Date((lo + hi) / 2);
+}
+
+function yoga(date) {
+  const angle = yogaAngle(date);
+  const index = Math.floor(angle / (360 / 27)) + 1;
+  return { index, name: YOGA_NAMES[index - 1], angle };
+}
+function karana(date) {
+  const half = Math.floor(elongationOf(date) / 6); // 0..59
+  let name;
+  if (half === 0) name = 'Kimstughna';
+  else if (half === 57) name = 'Shakuni';
+  else if (half === 58) name = 'Chatushpada';
+  else if (half === 59) name = 'Naga';
+  else name = KARANA_MOVABLE[(half - 1) % 7];
+  return { index: half + 1, half, name, bhadra: name === 'Vishti' };
+}
+
+const SEGMENTS = { // 1-based eighth of daylight, by JS weekday (0=Sun)
+  rahu: [8, 2, 7, 5, 6, 4, 3],
+  yamaganda: [5, 4, 3, 2, 1, 7, 6],
+  gulika: [7, 6, 5, 4, 3, 2, 1],
+};
+function daylightSegment(sunrise, sunset, segment) {
+  if (!sunrise || !sunset) return { start: null, end: null, segment };
+  const segMs = (sunset.getTime() - sunrise.getTime()) / 8;
+  const start = new Date(sunrise.getTime() + (segment - 1) * segMs);
+  return { start, end: new Date(start.getTime() + segMs), segment };
+}
+
+// Moonrise/moonset: scan Moon altitude (geocentric, no topocentric
+// parallax) across the local day and bisect horizon crossings.
+// Approximate: typically within ~10-20 min of published times.
+function moonAltitudeDeg(date, lat, lon) {
+  const { longitude, latitude } = moonPosition(date);
+  const eps = 23.4393 * DEG;
+  const lam = longitude * DEG, bet = latitude * DEG;
+  const ra = Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam)) / DEG;
+  const dec = Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam)) / DEG;
+  const jd = julianDay(date);
+  const gmst = norm360(280.46061837 + 360.98564736629 * (jd - 2451545.0));
+  const ha = norm360(gmst + lon - norm360(ra));
+  const alt = Math.asin(sinD(lat) * sinD(dec) + cosD(lat) * cosD(dec) * cosD(ha > 180 ? ha - 360 : ha));
+  return alt / DEG;
+}
+function moonriseMoonset(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = GILBERT.tzOffsetHours) {
+  const { year, month, day } = localParts(date, tzOffsetHours);
+  const dayStartUtc = Date.UTC(year, month, day) - tzOffsetHours * 3600000;
+  const HORIZON = -0.3; // upper limb + refraction, parallax ignored
+  let moonrise = null, moonset = null;
+  let prevT = dayStartUtc - 2 * 3600000;
+  let prevAlt = moonAltitudeDeg(new Date(prevT), lat, lon) - HORIZON;
+  for (let t = prevT + 600000; t <= dayStartUtc + 26 * 3600000; t += 600000) {
+    const alt = moonAltitudeDeg(new Date(t), lat, lon) - HORIZON;
+    if ((prevAlt < 0 && alt >= 0) || (prevAlt >= 0 && alt < 0)) {
+      let lo = prevT, hi = t;
+      for (let i = 0; i < 32; i++) {
+        const mid = (lo + hi) / 2;
+        const a = moonAltitudeDeg(new Date(mid), lat, lon) - HORIZON;
+        if ((a < 0) === (prevAlt < 0)) lo = mid; else hi = mid;
+      }
+      const at = new Date((lo + hi) / 2);
+      const inDay = at.getTime() >= dayStartUtc && at.getTime() < dayStartUtc + 86400000;
+      if (prevAlt < 0) { if (inDay && !moonrise) moonrise = at; }
+      else if (inDay && !moonset) moonset = at;
+    }
+    prevT = t; prevAlt = alt;
+  }
+  return { moonrise, moonset };
+}
+
+function panchangDay(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = GILBERT.tzOffsetHours) {
+  const { year, month, day, weekday } = localParts(date, tzOffsetHours);
+  const sun = sunriseSunset(date, lat, lon, tzOffsetHours);
+  const sunrise = sun.sunrise, sunset = sun.sunset;
+  const at = sunrise || toDate(date); // limbs at sunrise (Drik convention)
+  const t = tithi(at), n = nakshatra(at), y = yoga(at), k = karana(at);
+  const tEnd = nextBoundary(at, elongationOf, 12);
+  const nEnd = nextBoundary(at, siderealMoon, 360 / 27);
+  const yEnd = nextBoundary(at, yogaAngle, 360 / 27);
+  const kEnd = nextBoundary(at, elongationOf, 6);
+  const after = (end, fn) => end ? fn(new Date(end.getTime() + 60000)) : null;
+  const daylightMs = sunrise && sunset ? sunset.getTime() - sunrise.getTime() : null;
+  const dayMuhurtaMs = daylightMs ? daylightMs / 15 : null;
+  const abhijit = daylightMs ? {
+    start: new Date(sunrise.getTime() + 7 * dayMuhurtaMs),
+    end: new Date(sunrise.getTime() + 8 * dayMuhurtaMs),
+  } : { start: null, end: null };
+  // Brahma Muhurta: 14th of 15 night muhurtas (sunset -> next sunrise).
+  const tomorrow = sunriseSunset(new Date(toDate(date).getTime() + 86400000), lat, lon, tzOffsetHours);
+  let brahma = { start: null, end: null };
+  if (sunset && tomorrow.sunrise) {
+    const nightMuhurtaMs = (tomorrow.sunrise.getTime() - sunset.getTime()) / 15;
+    brahma = {
+      start: new Date(tomorrow.sunrise.getTime() - 2 * nightMuhurtaMs),
+      end: new Date(tomorrow.sunrise.getTime() - nightMuhurtaMs),
+    };
+    // Report the Brahma Muhurta of THIS civil morning (night before sunrise).
+    const yesterday = sunriseSunset(new Date(toDate(date).getTime() - 86400000), lat, lon, tzOffsetHours);
+    if (yesterday.sunset && sunrise) {
+      const nm = (sunrise.getTime() - yesterday.sunset.getTime()) / 15;
+      brahma = { start: new Date(sunrise.getTime() - 2 * nm), end: new Date(sunrise.getTime() - nm) };
+    }
+  }
+  const moon = moonriseMoonset(date, lat, lon, tzOffsetHours);
+  const sunSid = siderealSun(at), moonSid = siderealMoon(at);
+  const sunSign = Math.floor(sunSid / 30), moonSign = Math.floor(moonSid / 30);
+  const amantaIndex = sunSign; // Dhanu Sun -> Margashirsha (Amanta)
+  const purnimantaIndex = t.paksha === 'Krishna' ? (amantaIndex + 1) % 12 : amantaIndex;
+  const vikramSamvat = year + (month <= 2 ? 56 : 57); // approx near Chaitra
+  const shakaSamvat = year - (month <= 2 ? 79 : 78);
+  const rahu = daylightSegment(sunrise, sunset, SEGMENTS.rahu[weekday]);
+  const yamaganda = daylightSegment(sunrise, sunset, SEGMENTS.yamaganda[weekday]);
+  const gulika = daylightSegment(sunrise, sunset, SEGMENTS.gulika[weekday]);
+  return {
+    year, month, day, weekday,
+    vara: VARA[weekday][0], varaSanskrit: VARA[weekday][1],
+    sunrise, sunset, moonrise: moon.moonrise, moonset: moon.moonset,
+    dayDurationMs: daylightMs,
+    tithi: { ...t, endsAt: tEnd, next: after(tEnd, tithi) },
+    nakshatra: { ...n, endsAt: nEnd, next: after(nEnd, nakshatra) },
+    yoga: { ...y, endsAt: yEnd, next: after(yEnd, yoga) },
+    karana: { ...k, endsAt: kEnd, next: after(kEnd, karana) },
+    paksha: t.paksha,
+    masaAmanta: MASA[amantaIndex], masaPurnimanta: MASA[purnimantaIndex],
+    vikramSamvat, shakaSamvat,
+    ritu: RITU[Math.floor(sunLongitude(at) / 30)], // Drik ritu by tropical Sun sign
+    ayana: (sunLongitude(at) >= 90 && sunLongitude(at) < 270) ? 'Dakshinayana' : 'Uttarayana',
+    sunRashi: RASHI[sunSign], moonRashi: RASHI[moonSign],
+    rahuKalam: rahu, yamaganda, gulika, abhijit, brahmaMuhurta: brahma,
+    auspicious: [
+      'Abhijit Muhurta', 'Brahma Muhurta',
+      ...(t.index === 26 ? ['Saphala Ekadashi (Krishna Ekadashi)'] : []),
+      ...(t.name === 'Ekadashi' ? ['Ekadashi vrat'] : []),
+    ],
+    inauspicious: [
+      'Rahu Kalam', 'Yamaganda', 'Gulika Kalam',
+      ...(k.bhadra ? ['Vishti (Bhadra) karana'] : []),
+    ],
+  };
+}
+
 async function main() {
   const params = gwParams();
   await gwMaybeUpdateCheck(params);
-  const loc = await gwResolveLocation(params); // auto GPS unless lat/lon params given
-  const lat = loc.lat, lon = loc.lon, tz = loc.tz, place = loc.place;
+  const loc = await gwResolveLocation(params); // fresh GPS unless lat/lon params
   const now = new Date();
-  const t = tithi(now);
-  const n = nakshatra(now);
-  const sun = sunriseSunset(now, lat, lon, tz);
-  const rahu = rahuKalam(now, lat, lon, tz);
+  const p = panchangDay(now, loc.lat, loc.lon, loc.tz);
   const dark = gwDark(params);
   const fam = gwFamily();
-  const { w, pal } = gwWidget(dark, 60);
-  w.url = GW_REPO;
+  const { w, pal } = gwWidget(dark, 30);
+  w.url = "https://www.drikpanchang.com/";
+  const T = gwFmtTime;
+  const range = (a, b) => T(a) + "–" + T(b);
+  const till = (d) => d ? " till " + T(d) + (d.getDate() !== now.getDate() ? " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] + " " + d.getDate() : "") : "";
+  const locLine = gwLocSourceLabel(loc);
+  const errHint = loc.source === "fallback"
+    ? "Allow: Settings › Privacy › Location › Scriptable › While Using App or Widgets"
+    : null;
+
   if (fam === "accessoryInline") {
-    gwText(w, "ॐ " + t.paksha + " " + t.name + " · " + n.name, 12, pal.text, { lines: 1 });
+    gwText(w, "ॐ " + p.paksha + " " + p.tithi.name + " · " + p.nakshatra.name, 12, pal.text, { lines: 1 });
     return gwFinish(w);
   }
   if (fam === "accessoryCircular") {
     gwText(w, "ॐ", 18, pal.accent, { center: true, bold: true });
-    gwText(w, t.name.slice(0, 9), 10, pal.text, { center: true, bold: true, lines: 1 });
+    gwText(w, p.tithi.name.slice(0, 9), 10, pal.text, { center: true, bold: true, lines: 1 });
     return gwFinish(w);
   }
   if (fam === "accessoryRectangular") {
-    gwText(w, "ॐ " + t.paksha + " " + t.name, 12, pal.text, { bold: true, lines: 1 });
-    gwText(w, n.name + " · ↑" + gwFmtTime(sun.sunrise) + " ↓" + gwFmtTime(sun.sunset), 11, pal.sub, { lines: 1 });
-    gwText(w, "Rahu Kalam " + gwFmtTime(rahu.start) + "–" + gwFmtTime(rahu.end) + " · 📍 " + place, 11, pal.sub, { lines: 1 });
+    gwText(w, "ॐ " + p.paksha + " " + p.tithi.name + till(p.tithi.endsAt), 12, pal.text, { bold: true, lines: 1 });
+    gwText(w, p.nakshatra.name + " · ↑" + T(p.sunrise) + " ↓" + T(p.sunset), 11, pal.sub, { lines: 1 });
+    gwText(w, "Rahu " + range(p.rahuKalam.start, p.rahuKalam.end) + " · " + loc.place, 11, pal.sub, { lines: 1 });
     return gwFinish(w);
   }
-  gwText(w, "ॐ  PANCHANG · 📍 " + place.toUpperCase(), 11, pal.accent, { bold: true, lines: 1 });
-  w.addSpacer(6);
-  gwText(w, t.paksha + " " + t.name, fam === "small" ? 16 : 20, pal.text, { bold: true, lines: 1 });
-  gwText(w, "Nakshatra: " + n.name, 13, pal.sub, { lines: 1 });
+
+  const row = (label, value, bold) => {
+    const s = w.addStack();
+    s.layoutHorizontally();
+    gwText(s, label, 11, pal.sub, { lines: 1 });
+    s.addSpacer();
+    gwText(s, value, 11, pal.text, { bold: !!bold, lines: 1, right: true });
+  };
+
+  gwText(w, "ॐ PANCHANG · " + p.varaSanskrit.toUpperCase(), 11, pal.accent, { bold: true, lines: 1 });
+  gwText(w, locLine, 9, loc.source === "fallback" ? pal.accent : pal.faint, { lines: 1 });
   w.addSpacer(4);
-  gwText(w, "Sunrise " + gwFmtTime(sun.sunrise) + " · Sunset " + gwFmtTime(sun.sunset), 12, pal.text, { lines: 1 });
-  gwText(w, "Rahu Kalam " + gwFmtTime(rahu.start) + " – " + gwFmtTime(rahu.end), 12, pal.text, { lines: 1 });
+  gwText(w, p.paksha + " " + p.tithi.name, fam === "small" ? 16 : 19, pal.text, { bold: true, lines: 1 });
+  gwText(w, p.masaPurnimanta + " masa · " + p.vara + " · VS " + p.vikramSamvat, 11, pal.sub, { lines: 1 });
+  w.addSpacer(4);
+
+  if (fam === "small") {
+    row("Nakshatra", p.nakshatra.name);
+    row("Sunrise", T(p.sunrise));
+    row("Sunset", T(p.sunset));
+    row("Rahu Kalam", range(p.rahuKalam.start, p.rahuKalam.end));
+    row("Abhijit", range(p.abhijit.start, p.abhijit.end));
+  } else if (fam === "medium") {
+    row("Tithi", p.tithi.name + till(p.tithi.endsAt), true);
+    row("Nakshatra", p.nakshatra.name + " Pada " + p.nakshatra.pada + till(p.nakshatra.endsAt));
+    row("Yoga · Karana", p.yoga.name + " · " + p.karana.name);
+    row("Sunrise · Sunset", T(p.sunrise) + " · " + T(p.sunset));
+    row("Moonrise · Moonset", T(p.moonrise) + " · " + T(p.moonset));
+    row("Rahu Kalam", range(p.rahuKalam.start, p.rahuKalam.end));
+    row("Abhijit Muhurta", range(p.abhijit.start, p.abhijit.end));
+  } else { // large: full Drik-style
+    row("Vara", p.vara + " (" + p.varaSanskrit + ")", true);
+    row("Tithi", p.paksha + " " + p.tithi.name + till(p.tithi.endsAt), true);
+    if (p.tithi.next) row("  then", p.tithi.next.paksha + " " + p.tithi.next.name);
+    row("Nakshatra", p.nakshatra.name + " Pada " + p.nakshatra.pada + till(p.nakshatra.endsAt), true);
+    if (p.nakshatra.next) row("  then", p.nakshatra.next.name);
+    row("Yoga", p.yoga.name + till(p.yoga.endsAt));
+    row("Karana", p.karana.name + (p.karana.bhadra ? " (Bhadra)" : "") + till(p.karana.endsAt));
+    row("Masa", p.masaPurnimanta + " (Purnimanta) · " + p.masaAmanta + " (Amanta)");
+    row("Samvat", "Vikram " + p.vikramSamvat + " · Shaka " + p.shakaSamvat);
+    row("Ritu · Ayana", p.ritu + " · " + p.ayana);
+    row("Sun · Moon Rashi", p.sunRashi.split(" ")[0] + " · " + p.moonRashi.split(" ")[0]);
+    w.addSpacer(4);
+    row("Sunrise · Sunset", T(p.sunrise) + " · " + T(p.sunset), true);
+    row("Moonrise · Moonset", T(p.moonrise) + " · " + T(p.moonset));
+    row("Brahma Muhurta", range(p.brahmaMuhurta.start, p.brahmaMuhurta.end));
+    row("Abhijit Muhurta", range(p.abhijit.start, p.abhijit.end));
+    row("Rahu Kalam", range(p.rahuKalam.start, p.rahuKalam.end));
+    row("Yamaganda", range(p.yamaganda.start, p.yamaganda.end));
+    row("Gulika Kalam", range(p.gulika.start, p.gulika.end));
+    w.addSpacer(4);
+    gwText(w, "✓ " + p.auspicious.join(" · "), 10, pal.text, { lines: 2 });
+    gwText(w, "✕ Avoid: " + p.inauspicious.join(" · "), 10, pal.sub, { lines: 2 });
+  }
   w.addSpacer();
-  gwText(w, loc.source === "fallback" ? "📍 Location unavailable — Gilbert, AZ fallback · run Panchang in Scriptable to allow location" : "Approx. computed on-device · 📍 " + place, 9, pal.faint, { lines: 1 });
+  if (errHint) gwText(w, errHint, 9, pal.accent, { lines: 2 });
+  else gwText(w, "Computed on-device · approx. ±15 min at boundaries", 9, pal.faint, { lines: 1 });
   gwFinish(w);
 }
 main();

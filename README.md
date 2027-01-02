@@ -17,7 +17,7 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 | Gita Verse of the Day | Daily verse, Sanskrit + English/Hindi/Gujarati (`lang=en\|hi\|gu`), topic filter | [Install](https://scriptdu.de/?name=Gita%20Verse%20of%20the%20Day&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaVerseOfTheDay.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Gita Hourly Verse | New shloka every hour, English/Hindi/Gujarati (`lang=en\|hi\|gu`) | [Install](https://scriptdu.de/?name=Gita%20Hourly%20Verse&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaHourlyVerse.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Gita Sequential | One verse a day in order + progress | [Install](https://scriptdu.de/?name=Gita%20Sequential&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaSequential.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
-| Panchang | Tithi, nakshatra, sunrise/sunset, Rahu Kalam — **location auto-detected** 📍 (cached 6 h, Gilbert AZ fallback) | [Install](https://scriptdu.de/?name=Panchang&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FPanchang.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Panchang | Full Drik-style: vara, tithi/nakshatra/yoga/karana + end times, sunrise/sunset, moonrise/moonset, Rahu/Yamaganda/Gulika, Abhijit/Brahma Muhurta, masa/samvat — **fresh GPS location** 📍 (large = full, medium = summary, Lock = concise) | [Install](https://scriptdu.de/?name=Panchang&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FPanchang.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Festival Countdown | Next festival + days (2027–2028) | [Install](https://scriptdu.de/?name=Festival%20Countdown&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FFestivalCountdown.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Ekadashi | Next Ekadashi date + name | [Install](https://scriptdu.de/?name=Ekadashi&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FEkadashi.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Japa Counter | Mala 108 counter + streak | [Install](https://scriptdu.de/?name=Japa%20Counter&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FJapaCounter.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
@@ -122,12 +122,18 @@ themselves are unaffected (they only link to the site).
   [data/FESTIVALS-SOURCE.md](data/FESTIVALS-SOURCE.md). Arizona may observe
   ±1 day.
 - **Panchang** computed on-device (low-precision astronomy, Lahiri ayanamsa,
-  NOAA sunrise): [tools/panchang-core.mjs](tools/panchang-core.mjs). Location is
-  picked up automatically via Scriptable's Location API (100 m accuracy,
-  cached 6 hours in Keychain, timezone from device); explicit
-  `lat/lon/tz/place` parameters override it, `auto=0` opts out. iOS asks for
-  location permission on first run — run Panchang once inside the Scriptable
-  app to grant it; until then it falls back to Gilbert, AZ.
+  NOAA sunrise): [tools/panchang-core.mjs](tools/panchang-core.mjs). Day limbs
+  (tithi/nakshatra/yoga/karana) are those at local sunrise with end times,
+  Drik Panchang style; boundary times are approximate (±15–30 min).
+  Location: a fresh GPS fix is attempted on every run (kilometre accuracy —
+  fast and works with iOS Precise Location off), reverse-geocode is
+  time-boxed, and the widget always labels its source (GPS / last known /
+  manual / fallback) with coordinates. Explicit `lat/lon/tz/place`
+  parameters override it, `auto=0` opts out, `loc=refresh` clears the
+  cached fix. **iOS permission must be "While Using the App or Widgets"**
+  (Settings → Privacy & Security → Location Services → Scriptable) —
+  plain "While Using the App" lets the app locate but widgets fail, which
+  previously showed as a silent Gilbert, AZ fallback.
 
 ## Develop
 

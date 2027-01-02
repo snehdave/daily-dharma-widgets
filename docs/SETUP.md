@@ -43,7 +43,7 @@ Scriptable and running it shows the same verse with Share / Copy.
 | Gita Verse / Hourly | `lang=en` English (default) · `lang=hi` हिन्दी · `lang=gu` ગુજરાતી — Lock Screen short meaning + Home translation in that language; combine e.g. `lang=gu;topic=peace` |
 | Gita Verse / Hourly / Sequential | `topic=peace` (peace, strength, duty, detachment, fearlessness, all) · `sanskrit=0` hide Sanskrit · `translit=1` show transliteration (large) · `theme=light` |
 | Gita Sequential | `start=2027-01-01` |
-| Panchang | *(none needed — location auto-detected 📍)* · override: `lat=33.3528;lon=-111.7890;tz=-7;place=Gilbert, AZ` · `auto=0` disables GPS |
+| Panchang | *(none needed — fresh GPS 📍, source + coords shown)* · override: `lat=33.3528;lon=-111.7890;tz=-7;place=Gilbert, AZ` · `loc=refresh` clears cached fix · `auto=0` disables GPS · large size = full Drik-style panchang |
 | Japa Counter | `mantra=Om Namah Shivaya` (tap widget → run script to count +1; `reset=1` when run in app resets) |
 | Om / Ishta | `label=Om Namah Shivaya` · put `ishta.jpg` in Scriptable folder for your deity image |
 | Baby Age | `name=Nishiv;dob=2026-05-31` |
@@ -60,5 +60,5 @@ Scriptable and running it shows the same verse with Share / Copy.
 - **Verse not changing:** iOS controls refresh timing (budget ~every 15–60 min). Hourly verse changes on the hour when iOS refreshes.
 - **Lock Screen looks monochrome:** iOS tints Lock Screen widgets; colours show on Home Screen.
 - **Festival/Ekadashi off by a day:** dates are India (IST) observance; Arizona often observes the previous day. See `data/FESTIVALS-SOURCE.md`.
-- **Panchang shows Gilbert, AZ / wrong place:** location is auto-detected, but iOS only asks for location permission when a script runs in the Scriptable app — open Scriptable, run **Panchang** once, and tap **Allow** when prompted. Widgets then use the cached location (refreshed every 6 hours, so travel updates within a few hours; after a trip it updates within 6 hours, or set parameter `loc=refresh` temporarily / explicit `lat/lon` for a fixed place). If permission is denied it falls back to Gilbert, AZ.
+- **Panchang shows Gilbert, AZ / wrong place even though location is allowed:** iOS has two different grants. Widgets need **Settings → Privacy & Security → Location Services → Scriptable → "While Using the App or Widgets"**. If it only says "While Using the App", the Scriptable app can locate but the widget cannot — run **Panchang** once inside Scriptable and allow, then check that setting. Precise Location may stay off (the widget requests kilometre accuracy). The widget labels its source (GPS / last known / manual / fallback + coordinates) so you can see which case you are in; `loc=refresh` clears the cached fix.
 - **Panchang slightly off:** computed on-device with low-precision astronomy; good to a few minutes / tithi boundary may differ near transitions. See `tools/panchang-core.mjs` header.

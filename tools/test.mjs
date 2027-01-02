@@ -37,7 +37,7 @@ function makeSandbox(family, param, opts = {}) {
   }
   const store = opts.store || {};
   const location = opts.location !== undefined ? opts.location : {
-    setAccuracyToHundredMeters() {},
+    setAccuracyToKilometer() {}, setAccuracyToHundredMeters() {},
     current: async () => ({ latitude: 33.4484, longitude: -112.0740, altitude: 331, horizontalAccuracy: 65 }),
     reverseGeocode: async () => [{ locality: "Phoenix", administrativeArea: "AZ" }],
   };
@@ -62,7 +62,7 @@ function makeSandbox(family, param, opts = {}) {
       Color, LinearGradient, ListWidget,
       Font: { systemFont: s => ({ size: s, bold: false }), boldSystemFont: s => ({ size: s, bold: true }), italicSystemFont: s => ({ size: s, italic: true }) },
       Script: { setWidget() {}, complete() {} },
-      Keychain: { contains: k => k in store, get: k => store[k], set: (k, v) => { store[k] = v; } },
+      Keychain: { contains: k => k in store, get: k => store[k], set: (k, v) => { store[k] = v; }, remove: k => { delete store[k]; } },
       FileManager: { local: () => ({ documentsDirectory: () => "/tmp", joinPath: (a, b) => a + "/" + b, fileExists: () => false, readImage: () => null }) },
       Request: class { async loadString() { throw new Error("offline"); } },
     }
@@ -229,24 +229,44 @@ async function panchangScenario(name, opts, expectText, forbidText) {
     console.log("ok Panchang scenario:", name);
   } catch (e) { failures++; console.error("FAIL Panchang scenario", name, e.message); }
 }
-const denied = { setAccuracyToHundredMeters() {}, current: async () => { throw new Error("denied"); }, reverseGeocode: async () => [] };
-const mustNotCall = { setAccuracyToHundredMeters() {}, current: async () => { throw new Error("GPS must not be called"); }, reverseGeocode: async () => [] };
-await panchangScenario("auto granted -> Phoenix + cached", {
+const denied = { setAccuracyToKilometer() {}, setAccuracyToHundredMeters() {}, current: async () => { throw new Error("denied"); }, reverseGeocode: async () => [] };
+const mustNotCall = { setAccuracyToKilometer() {}, setAccuracyToHundredMeters() {}, current: async () => { throw new Error("GPS must not be called"); }, reverseGeocode: async () => [] };
+await panchangScenario("auto granted -> Phoenix GPS + cached v2", {
   store: {},
-  assertStore: st => { const c = JSON.parse(st["gw-location-cache-v1"] || "{}"); if (c.place !== "Phoenix, AZ" || !c.ts) throw new Error("cache not written: " + JSON.stringify(c)); },
-}, "📍 PHOENIX, AZ");
-await panchangScenario("denied, no cache -> Gilbert fallback", { location: denied, store: {} }, "Gilbert, AZ fallback");
-await panchangScenario("denied, stale cache -> cached place", {
+  assertStore: st => { const c = JSON.parse(st["gw-location-cache-v2"] || "{}"); if (c.place !== "Phoenix, AZ" || !c.ts) throw new Error("cache not written: " + JSON.stringify(c)); },
+}, "Phoenix, AZ · GPS");
+await panchangScenario("denied, no cache -> labelled Gilbert fallback + hint", { location: denied, store: {} }, "While Using App or Widgets");
+await panchangScenario("denied, stale cache -> last known labelled", {
   location: denied,
-  store: { "gw-location-cache-v1": JSON.stringify({ lat: 40.7128, lon: -74.006, place: "New York, NY", ts: Date.now() - 24 * 3600e3 }) },
-}, "📍 NEW YORK, NY", "fallback");
-await panchangScenario("fresh cache -> no GPS call", {
-  location: mustNotCall,
-  store: { "gw-location-cache-v1": JSON.stringify({ lat: 30.2672, lon: -97.7431, place: "Austin, TX", ts: Date.now() - 3600e3 }) },
-}, "📍 AUSTIN, TX");
+  store: { "gw-location-cache-v2": JSON.stringify({ lat: 40.7128, lon: -74.006, place: "New York, NY", ts: Date.now() - 24 * 3600e3 }) },
+}, "New York, NY · last known", "fallback");
+await panchangScenario("fresh fix wins over cache (travel)", {
+  store: { "gw-location-cache-v2": JSON.stringify({ lat: 30.2672, lon: -97.7431, place: "Austin, TX", ts: Date.now() - 3600e3 }) },
+}, "Phoenix, AZ · GPS", "Austin");
 await panchangScenario("explicit params override auto", {
   location: mustNotCall, store: {},
   param: "lat=19.076;lon=72.8777;tz=5.5;place=Mumbai",
-}, "📍 MUMBAI");
+}, "Mumbai · manual");
+await panchangScenario("loc=refresh clears cache, denied -> fallback not stale", {
+  location: denied, param: "loc=refresh",
+  store: { "gw-location-cache-v2": JSON.stringify({ lat: 40.7128, lon: -74.006, place: "New York, NY", ts: Date.now() }) },
+}, "fallback", "New York");
+await panchangScenario("geocode hangs -> coords shown, widget not hung", {
+  location: { setAccuracyToKilometer() {}, current: async () => ({ latitude: 33.3528, longitude: -111.789 }), reverseGeocode: () => new Promise(() => {}) },
+  store: {},
+}, "33.353, -111.789 · GPS");
+await panchangScenario("full panchang fields on medium", { store: {} }, "Abhijit Muhurta");
+{
+  runs++;
+  const { sandbox, texts } = makeSandbox("large", "", { store: {} });
+  try {
+    await vm.runInContext(panchangCode, vm.createContext(sandbox), { filename: "Panchang.js" });
+    await new Promise(r => setTimeout(r, 30));
+    const joined = texts.join(" | ");
+    for (const need of ["Vara","Tithi","Nakshatra","Yoga","Karana","Masa","Samvat","Brahma Muhurta","Yamaganda","Gulika Kalam","Moonrise","Avoid:"])
+      if (!joined.includes(need)) throw new Error("large missing " + need + ": " + joined);
+    console.log("ok Panchang large full Drik fields");
+  } catch (e) { failures++; console.error("FAIL Panchang large", e.message); }
+}
 console.log(runs + " runs, " + failures + " failures");
 process.exit(failures ? 1 : 0);
