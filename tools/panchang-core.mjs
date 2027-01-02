@@ -453,3 +453,138 @@ export function choghadiya(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetH
   for (const part of [...day, ...night]) part.current = now >= part.start.getTime() && now < part.end.getTime();
   return { day, night, weekday };
 }
+
+// --- Local Ekadashi observance ---------------------------------------
+// The India list date is only an anchor identifying WHICH Ekadashi
+// (name/masa/paksha). The observance day is computed for the user's
+// location: the civil day whose local sunrise falls inside the
+// Ekadashi tithi (Smarta rule). This routinely differs by a day from
+// India (e.g. Saphala 2027: India Jan 3, Gilbert AZ Jan 2, because
+// Krishna Ekadashi began Jan 2 01:53 MST and prevails at Jan 2 sunrise).
+// Edge cases, following standard Smarta householder practice:
+//  - vriddhi: Ekadashi at two consecutive sunrises -> first day
+//    (Vaishnava traditions take the second).
+//  - kshaya: Ekadashi touches no sunrise (begins after one sunrise,
+//    ends before the next) -> the day the tithi begins (Vaishnava
+//    traditions take the next day).
+//  - viddha: Dashami still running at arunodaya (96 min before
+//    sunrise) -> Smarta keeps the sunrise day, Vaishnava moves +1.
+// Parana is the morning after observance: after sunrise and after
+// Hari Vasara (first quarter of Dwadashi tithi), before Dwadashi
+// ends; the recommended window shown ends at the first fifth of
+// daytime when that is still ahead, otherwise ~2h after it opens
+// (capped at Dwadashi end). Boundary times inherit the Moon error.
+// `tzOffsetHours` may be a number or a function(instant)->hours, so
+// callers in DST zones can pass the offset for each candidate date.
+function prevBoundary(date, angleFn, spanDeg) {
+  const t0 = toDate(date).getTime();
+  const a0 = angleFn(new Date(t0));
+  const target = Math.floor(a0 / spanDeg + 1e-9) * spanDeg;
+  const diff = (t) => {
+    let d = norm360(target - angleFn(new Date(t)));
+    return d > 180 ? d - 360 : d;
+  };
+  let lo = t0 - 60 * 3600000, hi = t0;
+  if (diff(lo) < 0) return null;
+  for (let i = 0; i < 48; i++) {
+    const mid = (lo + hi) / 2;
+    if (diff(mid) > 0) lo = mid; else hi = mid;
+  }
+  return new Date((lo + hi) / 2);
+}
+const ymdParts = (s) => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? [+m[1], +m[2] - 1, +m[3]] : null; };
+const ymdString = (y, m, d) => {
+  const dt = new Date(Date.UTC(y, m, d));
+  return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+};
+const ymdAdd = (s, days) => { const [y, m, d] = ymdParts(s); return ymdString(y, m, d + days); };
+const ymdDiffDays = (a, b) => { // a - b in whole days
+  const pa = ymdParts(a), pb = ymdParts(b);
+  return Math.round((Date.UTC(pa[0], pa[1], pa[2]) - Date.UTC(pb[0], pb[1], pb[2])) / 86400000);
+};
+
+export function localEkadashi(indiaDate, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = GILBERT.tzOffsetHours) {
+  const parts = ymdParts(indiaDate);
+  if (!parts) throw new TypeError(`Invalid Ekadashi date: ${indiaDate}`);
+  const india = ymdString(parts[0], parts[1], parts[2]);
+  const tzFor = (ymd) => {
+    if (typeof tzOffsetHours !== 'function') return tzOffsetHours;
+    const [y, m, d] = ymdParts(ymd);
+    return tzOffsetHours(new Date(Date.UTC(y, m, d, 12)));
+  };
+  const dayInfo = (ymd) => {
+    const [y, m, d] = ymdParts(ymd);
+    const tz = tzFor(ymd);
+    const noonApprox = new Date(Date.UTC(y, m, d, 12) - tz * 3600000);
+    const { sunrise, sunset } = sunriseSunset(noonApprox, lat, lon, tz);
+    return { date: ymd, tz, sunrise, sunset,
+             sunriseTithi: sunrise ? tithi(sunrise) : null };
+  };
+  const candidates = [];
+  for (let off = -3; off <= 3; off++) candidates.push(dayInfo(ymdAdd(india, off)));
+  const isEkadashi = (t) => t && (t.index === 11 || t.index === 26);
+  const sunriseMatches = candidates.filter(c => isEkadashi(c.sunriseTithi));
+  let chosen = null, kind = 'sunrise', tithiStart = null, tithiEnd = null;
+  if (sunriseMatches.length) {
+    chosen = sunriseMatches[0];
+    kind = sunriseMatches.length > 1 ? 'vriddhi' : 'sunrise';
+    tithiStart = prevBoundary(chosen.sunrise, elongationOf, 12);
+    tithiEnd = nextBoundary(chosen.sunrise, elongationOf, 12);
+  } else {
+    // Kshaya: Dashami at sunrise, Ekadashi begins that day and ends
+    // before the next sunrise. Observe the day the tithi begins.
+    for (let i = 0; i < candidates.length - 1 && !chosen; i++) {
+      const c = candidates[i], next = candidates[i + 1];
+      const st = c.sunriseTithi;
+      if (!st || (st.index !== 10 && st.index !== 25) || !c.sunrise || !next.sunrise) continue;
+      const start = nextBoundary(c.sunrise, elongationOf, 12); // Dashami -> Ekadashi
+      if (!start || start >= next.sunrise) continue;
+      const end = nextBoundary(new Date(start.getTime() + 60000), elongationOf, 12);
+      if (end && end < next.sunrise) {
+        chosen = c; kind = 'kshaya'; tithiStart = start; tithiEnd = end;
+      }
+    }
+  }
+  if (!chosen) { // polar / degenerate fallback: keep the India date, labelled
+    chosen = dayInfo(india); kind = 'fallback';
+    tithiStart = chosen.sunrise ? prevBoundary(chosen.sunrise, elongationOf, 12) : null;
+    tithiEnd = chosen.sunrise ? nextBoundary(chosen.sunrise, elongationOf, 12) : null;
+  }
+  const paksha = isEkadashi(chosen.sunriseTithi) ? chosen.sunriseTithi.paksha
+    : (chosen.sunriseTithi && chosen.sunriseTithi.index === 25 ? 'Krishna' : 'Shukla');
+  const arunodayaTithi = chosen.sunrise
+    ? tithi(new Date(chosen.sunrise.getTime() - 96 * 60000)) : null;
+  const viddha = !!(arunodayaTithi && (arunodayaTithi.index === 10 || arunodayaTithi.index === 25));
+  const vaishnavaDate = (kind !== 'sunrise' || viddha) ? ymdAdd(chosen.date, 1) : chosen.date;
+  // Parana: next civil morning.
+  const paranaDay = dayInfo(ymdAdd(chosen.date, 1));
+  let parana = { date: paranaDay.date, start: paranaDay.sunrise, end: null,
+                 sunrise: paranaDay.sunrise, sunset: paranaDay.sunset,
+                 hariVasaraEnds: null, dwadashiEnds: null };
+  if (tithiEnd) {
+    const dwadashiEnd = nextBoundary(new Date(tithiEnd.getTime() + 60000), elongationOf, 12);
+    parana.dwadashiEnds = dwadashiEnd;
+    if (dwadashiEnd) {
+      parana.hariVasaraEnds = new Date(tithiEnd.getTime() + (dwadashiEnd.getTime() - tithiEnd.getTime()) / 4);
+    }
+    if (paranaDay.sunrise) {
+      const opens = parana.hariVasaraEnds && parana.hariVasaraEnds > paranaDay.sunrise
+        ? parana.hariVasaraEnds : paranaDay.sunrise;
+      const daylightMs = paranaDay.sunset ? paranaDay.sunset.getTime() - paranaDay.sunrise.getTime() : 10 * 3600000;
+      let end = new Date(paranaDay.sunrise.getTime() + daylightMs / 5); // first fifth of daytime
+      if (end <= opens) end = new Date(opens.getTime() + daylightMs / 5);
+      if (dwadashiEnd && end > dwadashiEnd) end = dwadashiEnd;
+      parana.start = dwadashiEnd && opens > dwadashiEnd ? dwadashiEnd : opens;
+      parana.end = end > parana.start ? end : parana.start;
+    }
+  }
+  return {
+    indiaDate: india, date: chosen.date,
+    offsetDays: ymdDiffDays(chosen.date, india),
+    kind, paksha,
+    tithiIndex: paksha === 'Shukla' ? 11 : 26,
+    sunrise: chosen.sunrise, sunset: chosen.sunset,
+    sunriseTithi: chosen.sunriseTithi,
+    tithiStart, tithiEnd, viddha, vaishnavaDate, parana,
+  };
+}

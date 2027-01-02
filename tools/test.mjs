@@ -294,6 +294,23 @@ await panchangScenario("full panchang fields on medium", { store: {} }, "Abhijit
     console.log("ok Panchang large full Drik fields");
   } catch (e) { failures++; console.error("FAIL Panchang large", e.message); }
 }
+// --- Ekadashi widget: local-sunrise date, not India date ---
+{
+  runs++;
+  const code = readFileSync(join(root, "widgets", "Ekadashi.js"), "utf8");
+  const { sandbox, texts, widgets } = makeSandbox("medium", "", { store: {} });
+  try {
+    await vm.runInContext(code, vm.createContext(sandbox), { filename: "Ekadashi.js" });
+    await new Promise(r => setTimeout(r, 30));
+    const joined = texts.join(" | ");
+    if (!joined.includes("local sunrise")) throw new Error("missing local sunrise label: " + joined);
+    if (!joined.includes("Parana ")) throw new Error("missing parana day: " + joined);
+    if (joined.includes("India dates, AZ may differ")) throw new Error("stale India-date disclaimer: " + joined);
+    if (!widgets.length || widgets.some(w => w.url !== "https://daily-dharma-widgets.pages.dev/ekadashi.html"))
+      throw new Error("tap must open ekadashi page: " + widgets.map(w => w.url));
+    console.log("ok Ekadashi widget local date:", joined);
+  } catch (e) { failures++; console.error("FAIL Ekadashi widget", e.message); }
+}
 // --- LocationTest diagnostic: runs standalone, Timer path, no setTimeout ---
 {
   runs++;

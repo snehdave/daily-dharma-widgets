@@ -1,5 +1,6 @@
 // Run: node panchang-core.test.mjs
-import { sunLongitude, moonLongitude, ayanamsa, tithi, nakshatra, sunriseSunset, rahuKalam, panchangDay, choghadiya } from './panchang-core.mjs';
+import { sunLongitude, moonLongitude, ayanamsa, tithi, nakshatra, sunriseSunset, rahuKalam, panchangDay, choghadiya, localEkadashi } from './panchang-core.mjs';
+import { readFileSync } from 'node:fs';
 
 const fmt = (d) => d.toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false });
 let fail = 0;
@@ -67,5 +68,37 @@ check('choghadiya Sat night sequence', chog.night.map(x=>x.name).join(',')==='La
 check('choghadiya Sat times', Math.abs(mins(fmt(chog.day[0].start))-mins('07:30'))<=2 && Math.abs(mins(fmt(chog.day[2].start))-mins('10:00'))<=3 && Math.abs(mins(fmt(chog.night[0].start))-mins('17:30'))<=2, `day ${fmt(chog.day[0].start)} rog ${fmt(chog.day[2].start)} night ${fmt(chog.night[0].start)}`);
 const allFirst = [3,4,5,6,7,8,9].map(d=>choghadiya(new Date(`2027-01-0${d}T12:00:00-07:00`)).day[0].name+'/'+choghadiya(new Date(`2027-01-0${d}T12:00:00-07:00`)).night[0].name);
 check('choghadiya firsts Sun..Sat', allFirst.join(' ')==='Udveg/Shubh Amrit/Chal Rog/Kaal Labh/Udveg Shubh/Amrit Chal/Rog Kaal/Labh', allFirst.join(' '));
+// 8. Local Ekadashi observance (Gilbert): Saphala India Jan 3 -> local
+//    Jan 2 (Krishna Ekadashi from Jan 2 01:53 MST, at Jan 2 sunrise),
+//    parana Jan 3 after Hari Vasara (~10:11). Jaya India Feb 17 ->
+//    local Feb 16 kshaya (tithi touches no Gilbert sunrise), Vaishnava
+//    Feb 17. Parsva India Sep 11 -> local Sep 10 vriddhi (two sunrises).
+const saphala = localEkadashi('2027-01-03');
+check('Saphala Gilbert local date', saphala.date === '2027-01-02' && saphala.kind === 'sunrise' && saphala.paksha === 'Krishna' && saphala.offsetDays === -1,
+  `India 2027-01-03 -> local ${saphala.date} ${saphala.kind} ${saphala.paksha}`);
+check('Saphala tithi span', Math.abs(mins(fmt(saphala.tithiStart)) - mins('01:53')) <= 20 && Math.abs(mins(fmt(saphala.tithiEnd)) - mins('03:39')) <= 20,
+  `${fmt(saphala.tithiStart)} Jan2 -> ${fmt(saphala.tithiEnd)} Jan3 (expected ~01:53 -> ~03:39)`);
+check('Saphala parana Jan 3', saphala.parana.date === '2027-01-03' && Math.abs(mins(fmt(saphala.parana.start)) - mins('10:11')) <= 20 && saphala.parana.end > saphala.parana.start,
+  `parana ${saphala.parana.date} ${fmt(saphala.parana.start)}-${fmt(saphala.parana.end)} MST (expected Jan 3 ~10:11-)`);
+const jaya = localEkadashi('2027-02-17');
+check('Jaya Gilbert kshaya', jaya.date === '2027-02-16' && jaya.kind === 'kshaya' && jaya.vaishnavaDate === '2027-02-17' && jaya.parana.date === '2027-02-17',
+  `India 2027-02-17 -> local ${jaya.date} ${jaya.kind} vaishnava ${jaya.vaishnavaDate} parana ${jaya.parana.date}`);
+const parsva = localEkadashi('2027-09-11');
+check('Parsva Gilbert vriddhi', parsva.date === '2027-09-10' && parsva.kind === 'vriddhi' && parsva.vaishnavaDate === '2027-09-11',
+  `India 2027-09-11 -> local ${parsva.date} ${parsva.kind} vaishnava ${parsva.vaishnavaDate}`);
+// Whole 2027-2028 list at Gilbert: monotonic local dates, sane offsets,
+// parana always the next civil day, sunrise tithi Ekadashi unless kshaya.
+const fest = JSON.parse(readFileSync(new URL('../data/festivals.json', import.meta.url), 'utf8'));
+let prev = '', listOk = true, diffCount = 0;
+for (const e of fest.ekadashis) {
+  const r = localEkadashi(e.date);
+  if (r.date <= prev || Math.abs(r.offsetDays) > 2) listOk = false;
+  if (r.kind !== 'kshaya' && !(r.sunriseTithi.index === 11 || r.sunriseTithi.index === 26)) listOk = false;
+  const paranaExpect = new Date(Date.parse(r.date + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+  if (r.parana.date !== paranaExpect || !r.parana.start || !r.parana.end || r.parana.end < r.parana.start) listOk = false;
+  if (r.date !== e.date) diffCount++;
+  prev = r.date;
+}
+check('all 50 Ekadashis Gilbert local', listOk && diffCount > 0, `50 entries monotonic, ${diffCount} differ from India at Gilbert`);
 console.log(fail ? `\n${fail} FAILURES` : '\nAll checks passed');
 process.exit(fail ? 1 : 0);

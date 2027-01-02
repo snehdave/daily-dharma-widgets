@@ -25,7 +25,7 @@ const WIDGETS = [
   { file: "GitaSequential", name: "Gita Sequential", color: "indigo", glyph: "list.number", data: ["verses"], extra: verseRender, desc: "One verse a day in order with progress. Parameter: start=YYYY-MM-DD" },
   { file: "Panchang", name: "Panchang", color: "orange", glyph: "sun.max", data: [], extra: panchang, desc: "Full Drik-style Panchang on-device: vara, tithi/nakshatra/yoga/karana with end times, sunrise/sunset, moonrise/moonset, Rahu/Yamaganda/Gulika, Abhijit/Brahma Muhurta, masa/samvat. Fresh GPS location each run; parameters: lat, lon, tz, place, auto=0, loc=refresh" },
   { file: "FestivalCountdown", name: "Festival Countdown", color: "pink", glyph: "flame", data: ["festivals"], extra: "", desc: "Next Hindu festival countdown (2027-2028, India dates)." },
-  { file: "Ekadashi", name: "Ekadashi", color: "teal", glyph: "moon", data: ["ekadashis"], extra: "", desc: "Next Ekadashi date and name." },
+  { file: "Ekadashi", name: "Ekadashi", color: "teal", glyph: "moon", data: ["ekadashis"], extra: panchang, desc: "Next Ekadashi for your location (tithi at local sunrise; India date shown when it differs) with parana day. Parameters: lat, lon, tz, place, auto=0, loc=refresh" },
   { file: "JapaCounter", name: "Japa Counter", color: "brown", glyph: "circle.grid.cross", data: [], extra: "", desc: "Mala counter 108 with streak. Parameter: mantra=..." },
   { file: "Sankalpa", name: "Sankalpa of the Day", color: "green", glyph: "leaf", data: [], extra: "", desc: "Daily affirmation / sankalpa." },
   { file: "OmIshta", name: "Om Ishta", color: "yellow", glyph: "sun.min", data: [], extra: "", desc: "Om glyph or your ishta.jpg image from Scriptable folder." },

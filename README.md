@@ -19,7 +19,7 @@ Scriptable is the free route: it renders native widgets from JavaScript.
 | Gita Sequential | One verse a day in order + progress | [Install](https://scriptdu.de/?name=Gita%20Sequential&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FGitaSequential.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Panchang | Full Drik-style: vara, tithi/nakshatra/yoga/karana + end times, sunrise/sunset, moonrise/moonset, Rahu/Yamaganda/Gulika, Abhijit/Brahma Muhurta, masa/samvat — **fresh GPS location** 📍 (large = full, medium = summary, Lock = concise) | [Install](https://scriptdu.de/?name=Panchang&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FPanchang.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Festival Countdown | Next festival + days (2027–2028) | [Install](https://scriptdu.de/?name=Festival%20Countdown&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FFestivalCountdown.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
-| Ekadashi | Next Ekadashi date + name | [Install](https://scriptdu.de/?name=Ekadashi&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FEkadashi.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
+| Ekadashi | Next Ekadashi for **your location** (tithi at local sunrise 📍, India date shown when it differs) + parana day | [Install](https://scriptdu.de/?name=Ekadashi&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FEkadashi.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Japa Counter | Mala 108 counter + streak | [Install](https://scriptdu.de/?name=Japa%20Counter&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FJapaCounter.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Sankalpa of the Day | Daily affirmation | [Install](https://scriptdu.de/?name=Sankalpa%20of%20the%20Day&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FSankalpa.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
 | Om Ishta | Om glyph or your deity image | [Install](https://scriptdu.de/?name=Om%20Ishta&source=https%3A%2F%2Fraw.githubusercontent.com%2Fsnehdave%2Fdaily-dharma-widgets%2Fmain%2Fwidgets%2FOmIshta.js&docs=https%3A%2F%2Fgithub.com%2Fsnehdave%2Fdaily-dharma-widgets) |
@@ -69,6 +69,9 @@ period highlighted — month tithi calendar, share/copy). Tap the Ekadashi
 widget → [/ekadashi.html](https://daily-dharma-widgets.pages.dev/ekadashi.html)
 (next vrat + parana window for your location, 2027–2028 list, story/vrat
 rules/tithi timings, Smarta vs Vaishnava note, .ics calendar export).
+Ekadashi dates are computed from the tithi at **your local sunrise**, not
+copied from India — e.g. Saphala 2027 is Jan 3 in India but **Jan 2 in
+Arizona** (parana Jan 3); the India date is shown secondarily when it differs.
 Tabs on the site switch Gita | Panchang | Ekadashi.
 
 Running a verse script inside Scriptable still shows the full verse with
@@ -127,10 +130,12 @@ themselves are unaffected (they only link to the site).
   also in the reader site and `data/verses.json`. Details:
   [data/VERSES-SOURCE.md](data/VERSES-SOURCE.md). Verse data is inlined
   compactly into each verse widget, so they work fully offline.
-- **36 festivals + 50 Ekadashis (2027–2028)**, India/Smarta dates verified
-  against Drik Panchang and corroborating calendars:
-  [data/FESTIVALS-SOURCE.md](data/FESTIVALS-SOURCE.md). Arizona may observe
-  ±1 day.
+- **36 festivals + 50 Ekadashis (2027–2028)**: the list identifies each
+  Ekadashi (name/masa) with its India date, verified against Drik Panchang
+  and corroborating calendars: [data/FESTIVALS-SOURCE.md](data/FESTIVALS-SOURCE.md).
+  The **observance date is computed locally** from the tithi at your sunrise
+  (kshaya/vriddhi handled), so Arizona correctly observes Saphala on Jan 2,
+  2027 while India observes Jan 3.
 - **Panchang** computed on-device (low-precision astronomy, Lahiri ayanamsa,
   NOAA sunrise): [tools/panchang-core.mjs](tools/panchang-core.mjs). Day limbs
   (tithi/nakshatra/yoga/karana) are those at local sunrise with end times,
