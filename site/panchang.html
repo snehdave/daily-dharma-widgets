@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ॐ Panchang — Daily Dharma Widgets</title>
+<meta name="description" content="Free daily Panchang: tithi, nakshatra, yoga, karana, sunrise, Rahu Kalam, Choghadiya day and night periods for your location.">
+<meta name="theme-color" content="#14102e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3Eॐ%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Daily Dharma Widgets home">
+    <span class="om" aria-hidden="true">ॐ</span>
+    <span class="brand-text">Panchang<small>Daily Dharma Widgets · free</small></span>
+  </a>
+  <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle light / dark theme" title="Toggle theme">◐</button>
+</header>
+<nav class="tabs" aria-label="Sections">
+  <a href="./">📖 Gita</a>
+  <a href="panchang.html" class="active" aria-current="page">☀️ Panchang</a>
+  <a href="ekadashi.html">🌙 Ekadashi</a>
+</nav>
+
+<main class="wrap">
+  <section class="controls" aria-label="Date">
+    <div class="loc-row">
+      <button id="prevDay" class="btn ghost" type="button">←</button>
+      <input id="dateInput" type="date" aria-label="Date">
+      <button id="nextDay" class="btn ghost" type="button">→</button>
+      <button id="todayBtn" class="btn ghost" type="button">Today</button>
+    </div>
+  </section>
+  <section class="controls" aria-label="Location">
+    <p id="locLabel" class="loc-label"></p>
+    <div class="loc-row">
+      <button id="gpsBtn" class="btn ghost" type="button">📍 Use my location</button>
+      <input id="latInput" type="number" step="any" inputmode="decimal" aria-label="Latitude" placeholder="Lat">
+      <input id="lonInput" type="number" step="any" inputmode="decimal" aria-label="Longitude" placeholder="Lon">
+      <button id="manualBtn" class="btn ghost" type="button">Set</button>
+    </div>
+  </section>
+
+  <article id="panCard" class="card" aria-live="polite"><p class="loading">Computing panchang…</p></article>
+  <section class="card section-card" aria-label="Choghadiya">
+    <h2>Choghadiya — day &amp; night periods</h2>
+    <p class="hint">Amrit / Shubh / Labh auspicious · Chal neutral (travel, movement) ·
+       Rog / Kaal / Udveg avoid for new beginnings. Current period highlighted.</p>
+    <div id="chogDay"></div>
+    <div id="chogNight"></div>
+  </section>
+  <section class="card section-card" aria-label="Month calendar">
+    <div class="cal-head">
+      <button id="prevMonth" class="btn ghost" type="button">←</button>
+      <h2 id="calTitle"></h2>
+      <button id="nextMonth" class="btn ghost" type="button">→</button>
+    </div>
+    <div id="calendar" class="calendar"></div>
+    <p class="hint">Tithi at sunrise. 🌙 Ekadashi · ○ Purnima · ● Amavasya. Tap a day for full panchang.</p>
+  </section>
+  <div class="actions"><button id="shareBtn" class="btn" type="button">Share / copy day summary</button></div>
+  <footer class="foot">
+    <p>Computed on your device (Lahiri ayanamsa, sunrise-based tithi) — no account, no tracking.
+       Boundary times are approximate (±15–30 min near a transition); for muhurta-critical
+       decisions cross-check a printed panchang.</p>
+    <p><a href="https://github.com/snehdave/daily-dharma-widgets">Get the free iPhone Lock Screen widgets</a></p>
+  </footer>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="panchang-core.js" defer></script>
+<script src="dharma-common.js" defer></script>
+<script src="panchang-page.js" defer></script>
+</body>
+</html>

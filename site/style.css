@@ -118,3 +118,50 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
   .english { font-size: 21px; }
   .card { padding: 30px 34px 24px; }
 }
+
+/* Tabs + Panchang/Ekadashi pages */
+.tabs { display:flex; gap:8px; max-width:760px; margin:0 auto; padding:4px 16px 10px; }
+.tabs a { flex:1; text-align:center; padding:10px 6px; border:1px solid var(--border);
+  border-radius:999px; background:var(--card); color:var(--sub); text-decoration:none; font-weight:600; }
+.tabs a.active { background:var(--accent); color:#241a4d; border-color:var(--accent); }
+.loc-label { color:var(--sub); font-size:14px; margin:6px 0; }
+.loc-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.loc-row input[type="number"], .loc-row input[type="date"] { flex:1; min-width:96px; padding:11px 10px;
+  font-size:16px; color:var(--text); background:var(--input-bg); border:1px solid var(--border); border-radius:12px; }
+.section-card { margin-top:16px; }
+.section-card h2, .card h2 { font-size:19px; margin:4px 0 10px; }
+.big-tithi { font-size:30px; margin:10px 0 2px; }
+.sub-line { color:var(--sub); margin:0 0 12px; }
+.kv { display:flex; justify-content:space-between; gap:14px; padding:7px 0; border-bottom:1px solid var(--border); }
+.kv span { color:var(--faint); flex:none; }
+.kv strong { text-align:right; }
+.kv strong.plain { font-weight:500; }
+.sep { border:0; border-top:1px solid var(--border); margin:10px 0; }
+.good-line { color:var(--accent); font-weight:600; }
+.avoid-line { color:var(--sub); }
+.hint { color:var(--faint); font-size:14px; }
+.chog-list { display:grid; gap:6px; margin-bottom:14px; }
+.chog { display:grid; grid-template-columns:110px 150px 1fr; gap:10px; align-items:baseline;
+  padding:9px 12px; border:1px solid var(--border); border-radius:12px; background:var(--chip); }
+.chog.auspicious { border-left:4px solid #4caf7d; }
+.chog.neutral { border-left:4px solid var(--accent); }
+.chog.inauspicious { border-left:4px solid #c0504d; opacity:.82; }
+.chog.current { outline:2px solid var(--accent); opacity:1; }
+.chog-name { font-weight:700; }
+.chog-time { color:var(--sub); white-space:nowrap; }
+.chog-meaning { color:var(--faint); font-size:13px; }
+@media (max-width:560px){ .chog{grid-template-columns:96px 1fr;} .chog-meaning{grid-column:1/-1;} }
+.cal-head { display:flex; align-items:center; justify-content:space-between; }
+.calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+.cal-dow { text-align:center; color:var(--faint); font-size:12px; font-weight:700; padding:4px 0; }
+.cal-cell { min-height:58px; border:1px solid var(--border); border-radius:10px; background:var(--card);
+  color:var(--text); cursor:pointer; padding:5px; text-align:left; font:inherit; }
+.cal-cell.empty { border:0; background:transparent; cursor:default; }
+.cal-cell.selected { outline:2px solid var(--accent); }
+.cal-num { display:block; font-weight:700; font-size:14px; }
+.cal-tithi { display:block; color:var(--faint); font-size:11px; line-height:1.25; }
+.eka-row { display:flex; justify-content:space-between; gap:12px; width:100%; padding:11px 12px;
+  border:0; border-bottom:1px solid var(--border); background:none; color:var(--text);
+  font:inherit; cursor:pointer; text-align:left; }
+.eka-row.past { opacity:.45; }
+.eka-row.selected { background:var(--chip); border-radius:10px; font-weight:700; }

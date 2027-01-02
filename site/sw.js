@@ -1,7 +1,7 @@
 /* Offline-ish cache for the Gita reader: page shell + all 700 verses.
    Bump CACHE when site files change materially. */
-const CACHE = "ddw-gita-v4"; // v4: Hindi + Gujarati translations (audio/ never precached)
-const ASSETS = ["./", "index.html", "style.css", "app.js", "verses.json", "manifest.webmanifest"];
+const CACHE = "ddw-gita-v5"; // v4: Hindi + Gujarati translations (audio/ never precached)
+const ASSETS = ["./", "index.html", "style.css", "app.js", "verses.json", "manifest.webmanifest", "panchang.html", "ekadashi.html", "panchang-core.js", "dharma-common.js", "panchang-page.js", "ekadashi-page.js", "festivals.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

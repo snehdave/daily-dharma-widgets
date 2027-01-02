@@ -1,5 +1,5 @@
 // Run: node panchang-core.test.mjs
-import { sunLongitude, moonLongitude, ayanamsa, tithi, nakshatra, sunriseSunset, rahuKalam, panchangDay } from './panchang-core.mjs';
+import { sunLongitude, moonLongitude, ayanamsa, tithi, nakshatra, sunriseSunset, rahuKalam, panchangDay, choghadiya } from './panchang-core.mjs';
 
 const fmt = (d) => d.toLocaleTimeString('en-US', { timeZone: 'America/Phoenix', hour: '2-digit', minute: '2-digit', hour12: false });
 let fail = 0;
@@ -59,5 +59,13 @@ check('Jan2 sun/moon', Math.abs(mins(fmt(jan2.sunrise)) - mins('07:31')) <= 2 &&
 check('Jan2 rahu/yama/gulika/abhijit/brahma', Math.abs(mins(fmt(jan2.rahuKalam.start)) - mins('10:01')) <= 3 && jan2.yamaganda.segment === 6 && jan2.gulika.segment === 1 && Math.abs(mins(fmt(jan2.abhijit.start)) - mins('12:10')) <= 5 && Math.abs(mins(fmt(jan2.brahmaMuhurta.start)) - mins('05:38')) <= 5, `rahu ${fmt(jan2.rahuKalam.start)}-${fmt(jan2.rahuKalam.end)} abhijit ${fmt(jan2.abhijit.start)} brahma ${fmt(jan2.brahmaMuhurta.start)}`);
 check('Jan2 masa/samvat', jan2.masaPurnimanta === 'Pausha' && jan2.masaAmanta === 'Margashirsha' && jan2.vikramSamvat === 2083 && jan2.shakaSamvat === 1948, `${jan2.masaPurnimanta}/${jan2.masaAmanta} VS${jan2.vikramSamvat} Shaka${jan2.shakaSamvat}`);
 
+// 7. Choghadiya Sat Jan 2 Gilbert: day Kaal..Kaal, night Labh..Labh,
+//    each day part ~75m (10h daylight/8), night ~105m (14h/8).
+const chog = choghadiya(new Date('2027-01-02T12:00:00-07:00'));
+check('choghadiya Sat day sequence', chog.day.map(x=>x.name).join(',')==='Kaal,Shubh,Rog,Udveg,Chal,Labh,Amrit,Kaal', chog.day.map(x=>x.name).join(','));
+check('choghadiya Sat night sequence', chog.night.map(x=>x.name).join(',')==='Labh,Udveg,Shubh,Amrit,Chal,Rog,Kaal,Labh', chog.night.map(x=>x.name).join(','));
+check('choghadiya Sat times', Math.abs(mins(fmt(chog.day[0].start))-mins('07:30'))<=2 && Math.abs(mins(fmt(chog.day[2].start))-mins('10:00'))<=3 && Math.abs(mins(fmt(chog.night[0].start))-mins('17:30'))<=2, `day ${fmt(chog.day[0].start)} rog ${fmt(chog.day[2].start)} night ${fmt(chog.night[0].start)}`);
+const allFirst = [3,4,5,6,7,8,9].map(d=>choghadiya(new Date(`2027-01-0${d}T12:00:00-07:00`)).day[0].name+'/'+choghadiya(new Date(`2027-01-0${d}T12:00:00-07:00`)).night[0].name);
+check('choghadiya firsts Sun..Sat', allFirst.join(' ')==='Udveg/Shubh Amrit/Chal Rog/Kaal Labh/Udveg Shubh/Amrit Chal/Rog Kaal/Labh', allFirst.join(' '));
 console.log(fail ? `\n${fail} FAILURES` : '\nAll checks passed');
 process.exit(fail ? 1 : 0);

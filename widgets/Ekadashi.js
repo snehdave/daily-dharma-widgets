@@ -8,7 +8,7 @@
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.5.2";
+const GW_VERSION = "1.6.0";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 
@@ -308,7 +308,7 @@ async function main() {
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, 720);
-  w.url = GW_REPO;
+  w.url = GW_SITE + "/ekadashi.html";
   const when = days === 0 ? "Today — Ekadashi vrat" : days === 1 ? "Tomorrow" : "in " + days + " days";
   if (fam === "accessoryInline") {
     gwText(w, "ॐ " + next.name + " Ekadashi " + when, 12, pal.text, { lines: 1 });

@@ -394,6 +394,7 @@ export function panchangDay(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffset
     ayana: (sunLongitude(at) >= 90 && sunLongitude(at) < 270) ? 'Dakshinayana' : 'Uttarayana',
     sunRashi: RASHI[sunSign], moonRashi: RASHI[moonSign],
     rahuKalam: rahu, yamaganda, gulika, abhijit, brahmaMuhurta: brahma,
+    choghadiya: choghadiya(date, lat, lon, tzOffsetHours),
     auspicious: [
       'Abhijit Muhurta', 'Brahma Muhurta',
       ...(t.index === 26 ? ['Saphala Ekadashi (Krishna Ekadashi)'] : []),
@@ -404,4 +405,51 @@ export function panchangDay(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffset
       ...(k.bhadra ? ['Vishti (Bhadra) karana'] : []),
     ],
   };
+}
+
+// --- Choghadiya: 8 day parts (sunrise->sunset) + 8 night parts
+// (sunset->next sunrise). Day cycle Udveg,Chal,Labh,Amrit,Kaal,Shubh,Rog;
+// first day part by weekday Sun..Sat: Udveg,Amrit,Rog,Labh,Shubh,Chal,Kaal.
+// Night cycle Shubh,Amrit,Chal,Rog,Kaal,Labh,Udveg; first night part
+// Sun..Sat: Shubh,Chal,Kaal,Udveg,Amrit,Rog,Labh. (Verified against
+// standard choghadiya tables, e.g. Saturday day Kaal,Shubh,Rog,Udveg,
+// Chal,Labh,Amrit,Kaal and Saturday night Labh,Udveg,Shubh,Amrit,Chal,
+// Rog,Kaal,Labh.) Amrit/Shubh/Labh auspicious, Chal neutral-good for
+// travel/movement, Rog/Kaal/Udveg inauspicious for new beginnings.
+const CHOG_DAY_CYCLE = ['Udveg','Chal','Labh','Amrit','Kaal','Shubh','Rog'];
+const CHOG_NIGHT_CYCLE = ['Shubh','Amrit','Chal','Rog','Kaal','Labh','Udveg'];
+const CHOG_DAY_FIRST = ['Udveg','Amrit','Rog','Labh','Shubh','Chal','Kaal'];
+const CHOG_NIGHT_FIRST = ['Shubh','Chal','Kaal','Udveg','Amrit','Rog','Labh'];
+const CHOG_QUALITY = { Amrit:'auspicious', Shubh:'auspicious', Labh:'auspicious',
+  Chal:'neutral', Rog:'inauspicious', Kaal:'inauspicious', Udveg:'inauspicious' };
+const CHOG_MEANING = {
+  Amrit:'Best — worship, new beginnings, travel, purchases, health',
+  Shubh:'Good — ceremonies, worship, education, family functions, new work',
+  Labh:'Good — business, trade, finance, study, gains',
+  Chal:'Neutral — travel, movement, routine work; avoid permanent foundations',
+  Rog:'Avoid new beginnings — associated with illness/conflict',
+  Kaal:'Avoid new beginnings — associated with loss/delay',
+  Udveg:'Avoid new beginnings — associated with anxiety/obstacles',
+};
+function chogParts(start, end, cycle, firstName, period) {
+  if (!start || !end) return [];
+  const startIdx = cycle.indexOf(firstName);
+  const segMs = (end.getTime() - start.getTime()) / 8;
+  return Array.from({ length: 8 }, (_, i) => {
+    const name = cycle[(startIdx + i) % 7];
+    return { name, period, index: i + 1,
+      start: new Date(start.getTime() + i * segMs),
+      end: new Date(start.getTime() + (i + 1) * segMs),
+      quality: CHOG_QUALITY[name], meaning: CHOG_MEANING[name] };
+  });
+}
+export function choghadiya(date, lat = GILBERT.lat, lon = GILBERT.lon, tzOffsetHours = GILBERT.tzOffsetHours) {
+  const { weekday } = localParts(date, tzOffsetHours);
+  const { sunrise, sunset } = sunriseSunset(date, lat, lon, tzOffsetHours);
+  const next = sunriseSunset(new Date(toDate(date).getTime() + 86400000), lat, lon, tzOffsetHours);
+  const day = chogParts(sunrise, sunset, CHOG_DAY_CYCLE, CHOG_DAY_FIRST[weekday], 'day');
+  const night = chogParts(sunset, next.sunrise, CHOG_NIGHT_CYCLE, CHOG_NIGHT_FIRST[weekday], 'night');
+  const now = Date.now();
+  for (const part of [...day, ...night]) part.current = now >= part.start.getTime() && now < part.end.getTime();
+  return { day, night, weekday };
 }

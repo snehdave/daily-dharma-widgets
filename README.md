@@ -61,6 +61,16 @@ for audio attribution/licence. Dark navy/gold
 and light themes, mobile-first, works offline after
 the first visit (add it to your Home Screen if you like). No account.
 
+**Panchang & Ekadashi pages:** tap the Panchang widget →
+[daily-dharma-widgets.pages.dev/panchang.html](https://daily-dharma-widgets.pages.dev/panchang.html)
+(full Drik-style day for any date/location, **Choghadiya** day + night
+periods — Amrit/Shubh/Labh/Chal auspicious, Rog/Kaal/Udveg avoid, current
+period highlighted — month tithi calendar, share/copy). Tap the Ekadashi
+widget → [/ekadashi.html](https://daily-dharma-widgets.pages.dev/ekadashi.html)
+(next vrat + parana window for your location, 2027–2028 list, story/vrat
+rules/tithi timings, Smarta vs Vaishnava note, .ics calendar export).
+Tabs on the site switch Gita | Panchang | Ekadashi.
+
 Running a verse script inside Scriptable still shows the full verse with
 **Share** / **Copy** buttons; the shared text includes the reader link
 for that verse.

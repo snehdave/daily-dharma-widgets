@@ -11,7 +11,7 @@ async function main() {
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, 720);
-  w.url = GW_REPO;
+  w.url = GW_SITE + "/ekadashi.html";
   const when = days === 0 ? "Today — Ekadashi vrat" : days === 1 ? "Tomorrow" : "in " + days + " days";
   if (fam === "accessoryInline") {
     gwText(w, "ॐ " + next.name + " Ekadashi " + when, 12, pal.text, { lines: 1 });
