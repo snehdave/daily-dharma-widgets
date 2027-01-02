@@ -1,5 +1,5 @@
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.5.1";
+const GW_VERSION = "1.5.2";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 
@@ -137,11 +137,38 @@ function gwWriteLocCache(loc) {
 function gwClearLocCache() {
   try { if (typeof Keychain !== "undefined" && Keychain.remove) Keychain.remove(GW_LOC_CACHE_KEY); } catch (e) { /* non-fatal */ }
 }
+// Scriptable has NO standard setTimeout/setInterval globals (its native
+// timer is Timer.schedule(ms, repeats, callback) -> Timer, stopped with
+// timer.invalidate()). The old setTimeout-based race could therefore
+// reject instantly / behave unpredictably on-device, surfacing as a
+// bogus "location timeout" even with permission granted and GPS fine.
+// Use native Timer on-device; fall back to setTimeout only under Node
+// tests. If neither exists, await the promise with no timeout rather
+// than failing it. The timer is invalidated as soon as the promise
+// settles so it cannot fire late into a later attempt.
 function gwWithTimeout(promise, ms, label) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timeout")), ms)),
-  ]);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let timer = null;
+    const finish = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      try { if (timer && timer.invalidate) timer.invalidate(); } catch (e) {}
+      fn(value);
+    };
+    try {
+      if (typeof Timer !== "undefined" && Timer.schedule) {
+        timer = Timer.schedule(ms, false, () => finish(reject, new Error(label + " timeout")));
+      } else if (typeof setTimeout !== "undefined") {
+        const id = setTimeout(() => finish(reject, new Error(label + " timeout")), ms);
+        timer = { invalidate: () => { try { clearTimeout(id); } catch (e) {} } };
+      }
+    } catch (e) { timer = null; /* no timer available: no timeout */ }
+    Promise.resolve(promise).then(
+      v => finish(resolve, v),
+      e => finish(reject, e)
+    );
+  });
 }
 function gwLocErrorKind(e) {
   const msg = String((e && e.message) || e || "");
@@ -161,7 +188,18 @@ function gwLowBattery() {
 }
 async function gwTryFix(setter, ms) {
   try { if (setter && Location[setter]) Location[setter](); } catch (e) {}
-  const fix = await gwWithTimeout(Location.current(), ms, "location");
+  const pending = Location.current();
+  // A fix that arrives after its attempt timed out is not wasted: cache
+  // it so the next widget run reuses it instead of timing out again.
+  Promise.resolve(pending).then(fix => {
+    if (fix && isFinite(fix.latitude) && isFinite(fix.longitude)) {
+      const old = gwReadLocCache();
+      const place = old && old.place && Math.abs(old.lat - fix.latitude) < 0.05 && Math.abs(old.lon - fix.longitude) < 0.05
+        ? old.place : fix.latitude.toFixed(3) + ", " + fix.longitude.toFixed(3);
+      gwWriteLocCache({ lat: fix.latitude, lon: fix.longitude, place: place, ts: Date.now() });
+    }
+  }).catch(() => {});
+  const fix = await gwWithTimeout(pending, ms, "location");
   if (fix && isFinite(fix.latitude) && isFinite(fix.longitude)) return fix;
   throw new Error("location unavailable");
 }

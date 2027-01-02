@@ -36,6 +36,11 @@ function makeSandbox(family, param, opts = {}) {
     presentMedium() {}
   }
   const store = opts.store || {};
+  const timers = [];
+  class Timer {
+    static schedule(ms, repeats, cb) { const t = new Timer(); t.ms = ms; t.id = setTimeout(cb, ms); timers.push(t); return t; }
+    invalidate() { clearTimeout(this.id); }
+  }
   const location = opts.location !== undefined ? opts.location : {
     setAccuracyToKilometer() {}, setAccuracyToHundredMeters() {},
     current: async () => ({ latitude: 33.4484, longitude: -112.0740, altitude: 331, horizontalAccuracy: 65 }),
@@ -49,10 +54,11 @@ function makeSandbox(family, param, opts = {}) {
     async present() { return this.presentAlert(); }
   }
   return {
-    texts, textObjs, widgets, alerts, shareCalls, pasteboard,
+    texts, textObjs, widgets, alerts, shareCalls, pasteboard, timers,
     sandbox: {
       console, Date, Math, JSON, Array, String, Number, parseInt, parseFloat, isNaN, Promise, setTimeout, clearTimeout,
       Location: location,
+      Timer,
       args: { widgetParameter: param || "" },
       config: { widgetFamily: family, runsInWidget: !opts.runsInApp, runsInApp: !!opts.runsInApp },
       Alert,
@@ -287,6 +293,27 @@ await panchangScenario("full panchang fields on medium", { store: {} }, "Abhijit
       if (!joined.includes(need)) throw new Error("large missing " + need + ": " + joined);
     console.log("ok Panchang large full Drik fields");
   } catch (e) { failures++; console.error("FAIL Panchang large", e.message); }
+}
+// --- LocationTest diagnostic: runs standalone, Timer path, no setTimeout ---
+{
+  runs++;
+  const code = readFileSync(join(root, "tools", "LocationTest.js"), "utf8");
+  new vm.Script(code, { filename: "LocationTest.js" });
+  const env = makeSandbox("medium", "", { runsInApp: true, store: {} });
+  delete env.sandbox.setTimeout; // simulate Scriptable: no standard setTimeout
+  try {
+    await vm.runInContext(code, vm.createContext(env.sandbox), { filename: "LocationTest.js" });
+    await new Promise(r => setTimeout(r, 1500)); // Timer self-test is 1000ms
+    const msg = env.alerts[0] && env.alerts[0].message;
+    if (!msg || !msg.includes("typeof Timer=function") || !msg.includes("setTimeout is undefined"))
+      throw new Error("diagnostic env lines missing: " + msg);
+    if (!msg.includes("kilometre: OK") || !msg.includes("geocode: OK") || !msg.includes("widget cache primed"))
+      throw new Error("diagnostic attempts missing: " + msg);
+    if (!env.pasteboard.length || !env.pasteboard[0].includes("LocationTest"))
+      throw new Error("diagnostic report not copied to clipboard");
+    if (!env.timers.length) throw new Error("native Timer.schedule never used");
+    console.log("ok LocationTest diagnostic (Timer path, no setTimeout)");
+  } catch (e) { failures++; console.error("FAIL LocationTest", e.message); }
 }
 console.log(runs + " runs, " + failures + " failures");
 process.exit(failures ? 1 : 0);
