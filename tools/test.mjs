@@ -58,7 +58,7 @@ function makeSandbox(family, param, opts = {}) {
       Alert,
       ShareSheet: { present: async items => { shareCalls.push(items); return true; } },
       Pasteboard: { copyString: t => { pasteboard.push(String(t)); }, copy: t => { pasteboard.push(String(t)); } },
-      Device: { isUsingDarkAppearance: () => true },
+      Device: { isUsingDarkAppearance: () => true, batteryLevel: () => (opts.battery !== undefined ? opts.battery : 0.9), isCharging: () => false },
       Color, LinearGradient, ListWidget,
       Font: { systemFont: s => ({ size: s, bold: false }), boldSystemFont: s => ({ size: s, bold: true }), italicSystemFont: s => ({ size: s, italic: true }) },
       Script: { setWidget() {}, complete() {} },
@@ -255,6 +255,26 @@ await panchangScenario("geocode hangs -> coords shown, widget not hung", {
   location: { setAccuracyToKilometer() {}, current: async () => ({ latitude: 33.3528, longitude: -111.789 }), reverseGeocode: () => new Promise(() => {}) },
   store: {},
 }, "33.353, -111.789 · GPS");
+
+await panchangScenario("first attempt timeout, retry succeeds", {
+  location: (() => { let n = 0; return { setAccuracyToKilometer() {}, setAccuracyToHundredMeters() {}, setAccuracyToBest() {},
+    current: async () => { if (++n < 3) throw new Error("location timeout"); return { latitude: 33.4484, longitude: -112.074 }; },
+    reverseGeocode: async () => [{ locality: "Phoenix", administrativeArea: "AZ" }] }; })(),
+  store: {},
+}, "Phoenix, AZ · GPS");
+await panchangScenario("fresh cache reused, GPS not called", {
+  location: mustNotCall,
+  store: { "gw-location-cache-v2": JSON.stringify({ lat: 33.3528, lon: -111.789, place: "Gilbert, AZ", ts: Date.now() - 10 * 60000 }) },
+}, "Gilbert, AZ · last known");
+await panchangScenario("low battery reuses 6h cache, GPS not called", {
+  location: mustNotCall, battery: 0.14,
+  store: { "gw-location-cache-v2": JSON.stringify({ lat: 33.3528, lon: -111.789, place: "Gilbert, AZ", ts: Date.now() - 6 * 3600e3 }) },
+}, "Gilbert, AZ · last known");
+await panchangScenario("timeout no cache -> prime-in-app hint", {
+  location: { setAccuracyToKilometer() {}, setAccuracyToHundredMeters() {}, setAccuracyToBest() {},
+    current: async () => { throw new Error("location timeout"); }, reverseGeocode: async () => [] },
+  store: {},
+}, "open Panchang once inside Scriptable");
 await panchangScenario("full panchang fields on medium", { store: {} }, "Abhijit Muhurta");
 {
   runs++;

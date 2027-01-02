@@ -130,7 +130,7 @@ themselves are unaffected (they only link to the site).
   time-boxed, and the widget always labels its source (GPS / last known /
   manual / fallback) with coordinates. Explicit `lat/lon/tz/place`
   parameters override it, `auto=0` opts out, `loc=refresh` clears the
-  cached fix. **iOS permission must be "While Using the App or Widgets"**
+  cached fix. It retries at kilometre → hundred-metre → best accuracy (~20s) and reuses a cached fix under 45 minutes old (12h on low battery); if it ever shows a timeout fallback, **run Panchang once inside the Scriptable app** to prime the cache. **iOS permission must be "While Using the App or Widgets"**
   (Settings → Privacy & Security → Location Services → Scriptable) —
   plain "While Using the App" lets the app locate but widgets fail, which
   previously showed as a silent Gilbert, AZ fallback.

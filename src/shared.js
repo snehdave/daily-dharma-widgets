@@ -1,5 +1,5 @@
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.5.0";
+const GW_VERSION = "1.5.1";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 
@@ -105,11 +105,13 @@ async function gwMaybeUpdateCheck(params) {
     if (latest && latest !== GW_VERSION) console.log("Gita Widgets update available: " + latest + " (installed " + GW_VERSION + ") " + GW_REPO);
   } catch (e) { /* offline: stay silent, never blank */ }
 }
-// Location resolution: explicit lat/lon params win; otherwise a FRESH
-// Scriptable Location fix is attempted on every run (kilometre accuracy:
-// plenty for sunrise/panchang, fast, and it still succeeds when iOS
-// Precise Location is OFF -- hundred-metre requests can time out then).
-// Reverse-geocode is time-boxed so it can never hang the widget.
+// Location resolution: explicit lat/lon params win; otherwise GPS via
+// an accuracy ladder (kilometre -> hundred metres -> best, ~20s widget /
+// 30s in-app budget; a single 5s attempt timed out on real phones even
+// with permission granted, esp. indoors / low battery). Successful
+// fixes are cached aggressively: widget reuses a fix <45m old (<12h on
+// low battery) instead of re-locating; running Panchang inside the
+// Scriptable app primes the cache. Reverse-geocode is time-boxed.
 // Fallback chain: fresh fix -> last cached fix (any age, labelled) ->
 // Gilbert, AZ (labelled, with the actual error). Nothing is silently
 // masked: source + coords + error are returned for display.
@@ -147,6 +149,22 @@ function gwLocErrorKind(e) {
   if (/denied|kCLErrorDomain error 1|not authorized|permission/i.test(msg)) return "denied";
   return "unavailable";
 }
+function gwLowBattery() {
+  try {
+    if (typeof Device === "undefined") return false;
+    if (Device.isInLowPowerMode && Device.isInLowPowerMode()) return true;
+    if (Device.isLowPowerMode && Device.isLowPowerMode()) return true;
+    const lvl = Device.batteryLevel ? Device.batteryLevel() : null;
+    const charging = Device.isCharging ? Device.isCharging() : false;
+    return lvl !== null && lvl !== undefined && lvl >= 0 && lvl <= 0.2 && !charging;
+  } catch (e) { return false; }
+}
+async function gwTryFix(setter, ms) {
+  try { if (setter && Location[setter]) Location[setter](); } catch (e) {}
+  const fix = await gwWithTimeout(Location.current(), ms, "location");
+  if (fix && isFinite(fix.latitude) && isFinite(fix.longitude)) return fix;
+  throw new Error("location unavailable");
+}
 async function gwResolveLocation(params) {
   params = params || {};
   const tz = params.tz !== undefined && isFinite(parseFloat(params.tz)) ? parseFloat(params.tz) : gwDeviceTz();
@@ -157,30 +175,51 @@ async function gwResolveLocation(params) {
   const refresh = params.loc === "refresh";
   if (refresh) gwClearLocCache();
   const cache = refresh ? null : gwReadLocCache();
+  const inWidget = typeof config !== "undefined" && config.runsInWidget;
+  const lowBatt = gwLowBattery();
+  const cacheAgeMs = cache && cache.ts ? Date.now() - cache.ts : Infinity;
+  // Aggressive cache reuse in widget: a fix <45m old (or <12h on low
+  // battery, when iOS throttles widget GPS) is plenty for panchang and
+  // avoids timeout banners. In-app runs always take a fresh fix, which
+  // primes this cache for the widget.
+  if (cache && inWidget && !refresh && params.auto !== "0" &&
+      (cacheAgeMs < 45 * 60000 || (lowBatt && cacheAgeMs < 12 * 3600000))) {
+    return { lat: cache.lat, lon: cache.lon, tz: tz, place: params.place || cache.place || "Last known location", source: "cache", error: null, ts: cache.ts };
+  }
   let error = null;
   if (params.auto !== "0" && typeof Location !== "undefined" && Location.current) {
-    try {
-      // Kilometre accuracy first (fast + works with Precise Location off);
-      // fall back to hundred-metre setter on older Scriptable builds.
-      if (Location.setAccuracyToKilometer) Location.setAccuracyToKilometer();
-      else if (Location.setAccuracyToHundredMeters) Location.setAccuracyToHundredMeters();
-      const inWidget = typeof config !== "undefined" && config.runsInWidget;
-      const fix = await gwWithTimeout(Location.current(), inWidget ? 5000 : 12000, "location");
-      if (fix && isFinite(fix.latitude) && isFinite(fix.longitude)) {
-        let place = params.place || null;
-        if (!place && Location.reverseGeocode) {
-          try {
-            const marks = await gwWithTimeout(Location.reverseGeocode(fix.latitude, fix.longitude), 2500, "geocode");
-            const m = marks && marks[0];
-            if (m) place = [m.locality || m.subLocality || m.name, m.administrativeArea].filter(Boolean).join(", ");
-          } catch (e) { /* geocode is cosmetic only; coords shown instead */ }
-        }
-        const loc = { lat: fix.latitude, lon: fix.longitude, place: place || (fix.latitude.toFixed(3) + ", " + fix.longitude.toFixed(3)), ts: Date.now() };
-        gwWriteLocCache(loc);
-        return { lat: loc.lat, lon: loc.lon, tz: tz, place: loc.place, source: "gps", error: null, ts: loc.ts };
+    // Sequential accuracy ladder with a longer total budget: kilometre
+    // (fast, works Precise-off) -> hundred metres -> best. A single 5s
+    // attempt timed out on real phones even with permission granted
+    // (cold GPS / indoors / low battery). Denied breaks immediately.
+    const attempts = lowBatt && inWidget
+      ? [["setAccuracyToKilometer", 7000]]
+      : inWidget
+        ? [["setAccuracyToKilometer", 7000], ["setAccuracyToHundredMeters", 7000], ["setAccuracyToBest", 6000]]
+        : [["setAccuracyToKilometer", 12000], ["setAccuracyToHundredMeters", 10000], ["setAccuracyToBest", 8000]];
+    let fix = null;
+    for (const [setter, ms] of attempts) {
+      try { fix = await gwTryFix(setter, ms); break; }
+      catch (e) {
+        error = gwLocErrorKind(e);
+        if (error === "denied") break;
       }
-      error = "unavailable";
-    } catch (e) { error = gwLocErrorKind(e); }
+    }
+    if (fix) {
+      let place = params.place || null;
+      if (!place && cache && Math.abs(cache.lat - fix.latitude) < 0.05 && Math.abs(cache.lon - fix.longitude) < 0.05 && cache.place) place = cache.place;
+      if (!place && Location.reverseGeocode) {
+        try {
+          const marks = await gwWithTimeout(Location.reverseGeocode(fix.latitude, fix.longitude), 2000, "geocode");
+          const m = marks && marks[0];
+          if (m) place = [m.locality || m.subLocality || m.name, m.administrativeArea].filter(Boolean).join(", ");
+        } catch (e) { /* geocode is cosmetic only; coords shown instead */ }
+      }
+      const loc = { lat: fix.latitude, lon: fix.longitude, place: place || (fix.latitude.toFixed(3) + ", " + fix.longitude.toFixed(3)), ts: Date.now() };
+      gwWriteLocCache(loc);
+      return { lat: loc.lat, lon: loc.lon, tz: tz, place: loc.place, source: "gps", error: null, ts: loc.ts };
+    }
+    if (!error) error = "unavailable";
   } else if (params.auto === "0") {
     error = "auto-off";
   } else {

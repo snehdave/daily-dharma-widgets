@@ -13,7 +13,9 @@ async function main() {
   const till = (d) => d ? " till " + T(d) + (d.getDate() !== now.getDate() ? " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] + " " + d.getDate() : "") : "";
   const locLine = gwLocSourceLabel(loc);
   const errHint = loc.source === "fallback"
-    ? "Allow: Settings › Privacy › Location › Scriptable › While Using App or Widgets"
+    ? (loc.error === "timeout"
+      ? "Location timed out: open Panchang once inside Scriptable app to prime it (charge phone if battery low)"
+      : "Allow: Settings › Privacy › Location › Scriptable › While Using App or Widgets")
     : null;
 
   if (fam === "accessoryInline") {
