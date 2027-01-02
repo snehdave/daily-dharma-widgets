@@ -165,3 +165,20 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
   font:inherit; cursor:pointer; text-align:left; }
 .eka-row.past { opacity:.45; }
 .eka-row.selected { background:var(--chip); border-radius:10px; font-weight:700; }
+
+/* City search autocomplete (Panchang/Ekadashi location) */
+.loc-search { position:relative; margin:6px 0 2px; }
+.loc-search input[type="search"] { margin-top:0; }
+.loc-hint { margin:4px 0 8px; font-size:13px; }
+.loc-results { position:absolute; left:0; right:0; top:calc(100% + 6px); z-index:20;
+  border:1px solid var(--border); border-radius:14px; background:var(--bg2);
+  box-shadow:0 14px 36px rgba(0,0,0,.4); max-height:52dvh; overflow:auto;
+  -webkit-overflow-scrolling:touch; }
+html[data-theme="light"] .loc-results { background:#fdf6e3; }
+.loc-opt { padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--border);
+  min-height:44px; }
+.loc-opt:last-child { border-bottom:0; }
+.loc-opt.active { background:var(--chip); }
+.loc-opt-name { display:block; font-weight:600; }
+.loc-opt-meta { display:block; color:var(--faint); font-size:13px; margin-top:1px; }
+.loc-msg { padding:13px 14px; color:var(--sub); font-size:15px; }

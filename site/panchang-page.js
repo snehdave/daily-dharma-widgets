@@ -23,7 +23,7 @@
 
   function setDate(ymd) {
     dateYmd = ymd; dateInput.value = ymd; calYmd = ymd.slice(0, 7);
-    history.replaceState(null, "", "panchang.html?date=" + ymd);
+    history.replaceState(null, "", "panchang?date=" + ymd);
     render();
   }
   function shiftMonth(n) {
@@ -93,7 +93,7 @@
       `${p.paksha} ${p.tithi.name}${till(p.tithi.endsAt)} · ${p.nakshatra.name} nakshatra\n` +
       `Sunrise ${T(p.sunrise)} · Sunset ${T(p.sunset)} · Rahu ${range(p.rahuKalam)} · Abhijit ${range(p.abhijit)}\n` +
       `Day Choghadiya: ${p.choghadiya.day.map(c => c.name + " " + T(c.start)).join(", ")}\n` +
-      `https://daily-dharma-widgets.pages.dev/panchang.html?date=${dateYmd}`;
+      `https://daily-dharma-widgets.pages.dev/panchang?date=${dateYmd}`;
     renderCalendar();
   }
 
@@ -103,15 +103,15 @@
     const first = new Date(y, m - 1, 1);
     const daysInMonth = new Date(y, m, 0).getDate();
     document.getElementById("calTitle").textContent =
-      first.toLocaleDateString([], { month: "long", year: "numeric" });
+      window.DDW.fmtMonth(noonOf(calYmd + "-01"));
     let html = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]
       .map(d => `<div class="cal-dow">${d}</div>`).join("");
     for (let i = 0; i < first.getDay(); i++) html += `<div class="cal-cell empty"></div>`;
     for (let d = 1; d <= daysInMonth; d++) {
-      const noon = new Date(y, m - 1, d, 12);
+      const ymd = calYmd + "-" + String(d).padStart(2, "0");
+      const noon = noonOf(ymd); // noon in the selected place's timezone
       const sun = sunriseSunset(noon, loc.lat, loc.lon, tzOffsetFor(noon));
       const t = tithi(sun.sunrise || noon);
-      const ymd = ymdOf(noon);
       const mark = t.name === "Ekadashi" ? "🌙" : t.name === "Purnima" ? "○" :
         t.name === "Amavasya" ? "●" : "";
       html += `<button type="button" class="cal-cell${ymd === dateYmd ? " selected" : ""}" data-date="${ymd}">

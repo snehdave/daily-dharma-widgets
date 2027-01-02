@@ -7,7 +7,7 @@ async function main() {
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, 30);
-  w.url = GW_SITE + "/panchang.html";
+  w.url = GW_SITE + "/panchang";
   const T = gwFmtTime;
   const range = (a, b) => T(a) + "–" + T(b);
   const till = (d) => d ? " till " + T(d) + (d.getDate() !== now.getDate() ? " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] + " " + d.getDate() : "") : "";

@@ -8,7 +8,7 @@
 // Source: https://github.com/snehdave/daily-dharma-widgets (MIT)
 
 // ---- shared helpers (inlined into every widget by tools/build.mjs) ----
-const GW_VERSION = "1.6.1";
+const GW_VERSION = "1.6.2";
 const GW_REPO = "https://github.com/snehdave/daily-dharma-widgets";
 const GW_SITE = "https://daily-dharma-widgets.pages.dev";
 
@@ -894,7 +894,7 @@ async function main() {
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, 30);
-  w.url = GW_SITE + "/panchang.html";
+  w.url = GW_SITE + "/panchang";
   const T = gwFmtTime;
   const range = (a, b) => T(a) + "–" + T(b);
   const till = (d) => d ? " till " + T(d) + (d.getDate() !== now.getDate() ? " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()] + " " + d.getDate() : "") : "";

@@ -20,8 +20,8 @@
 </header>
 <nav class="tabs" aria-label="Sections">
   <a href="./">📖 Gita</a>
-  <a href="panchang.html" class="active" aria-current="page">☀️ Panchang</a>
-  <a href="ekadashi.html">🌙 Ekadashi</a>
+  <a href="panchang" class="active" aria-current="page">☀️ Panchang</a>
+  <a href="ekadashi">🌙 Ekadashi</a>
 </nav>
 
 <main class="wrap">
@@ -35,6 +35,14 @@
   </section>
   <section class="controls" aria-label="Location">
     <p id="locLabel" class="loc-label"></p>
+    <div class="loc-search">
+      <input id="locSearch" type="search" role="combobox" aria-expanded="false"
+             aria-controls="locResults" aria-autocomplete="list" autocomplete="off"
+             aria-label="Search for a city" placeholder="🔎 Search city — e.g. Mumbai, Gilbert">
+      <div id="locResults" class="loc-results" role="listbox" aria-label="Place search results" hidden></div>
+    </div>
+    <p class="hint loc-hint">City search sends the name to Open-Meteo (free, no key) and sets
+       latitude, longitude and timezone for that place. GPS / manual stay on-device.</p>
     <div class="loc-row">
       <button id="gpsBtn" class="btn ghost" type="button">📍 Use my location</button>
       <input id="latInput" type="number" step="any" inputmode="decimal" aria-label="Latitude" placeholder="Lat">

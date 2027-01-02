@@ -62,17 +62,21 @@ and light themes, mobile-first, works offline after
 the first visit (add it to your Home Screen if you like). No account.
 
 **Panchang & Ekadashi pages:** tap the Panchang widget →
-[daily-dharma-widgets.pages.dev/panchang.html](https://daily-dharma-widgets.pages.dev/panchang.html)
+[daily-dharma-widgets.pages.dev/panchang](https://daily-dharma-widgets.pages.dev/panchang)
 (full Drik-style day for any date/location, **Choghadiya** day + night
 periods — Amrit/Shubh/Labh/Chal auspicious, Rog/Kaal/Udveg avoid, current
 period highlighted — month tithi calendar, share/copy). Tap the Ekadashi
-widget → [/ekadashi.html](https://daily-dharma-widgets.pages.dev/ekadashi.html)
+widget → [/ekadashi](https://daily-dharma-widgets.pages.dev/ekadashi)
 (next vrat + parana window for your location, 2027–2028 list, story/vrat
 rules/tithi timings, Smarta vs Vaishnava note, .ics calendar export).
 Ekadashi dates are computed from the tithi at **your local sunrise**, not
 copied from India — e.g. Saphala 2027 is Jan 3 in India but **Jan 2 in
 Arizona** (parana Jan 3); the India date is shown secondarily when it differs.
-Tabs on the site switch Gita | Panchang | Ekadashi.
+Tabs on the site switch Gita | Panchang | Ekadashi. Both pages have a
+city search box (Open-Meteo geocoding, free, no key): pick a place and its
+latitude, longitude and timezone are saved on-device and used for every
+computation and time shown, so e.g. Mumbai times are IST even from Arizona.
+GPS and manual lat/lon remain available and use the device timezone.
 
 Running a verse script inside Scriptable still shows the full verse with
 **Share** / **Copy** buttons; the shared text includes the reader link

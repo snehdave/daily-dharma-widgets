@@ -33,7 +33,7 @@ async function main() {
   const dark = gwDark(params);
   const fam = gwFamily();
   const { w, pal } = gwWidget(dark, 720);
-  w.url = GW_SITE + "/ekadashi.html";
+  w.url = GW_SITE + "/ekadashi";
   const when = days === 0 ? "Today — Ekadashi vrat" : days === 1 ? "Tomorrow" : "in " + days + " days";
   const indiaNote = next.differs
     ? "India: " + gwParseDate(next.indiaDate).toDateString().slice(4)

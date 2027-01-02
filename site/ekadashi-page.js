@@ -130,7 +130,7 @@
         "DESCRIPTION:Ekadashi vrat (local sunrise date" +
           (e.differs ? "; India " + e.date : "") + "). Parana " +
           fmtDay(parana.start) + " " + T(parana.start) + " - " + T(parana.end) +
-          " — see https://daily-dharma-widgets.pages.dev/ekadashi.html",
+          " — see https://daily-dharma-widgets.pages.dev/ekadashi",
         "END:VEVENT"].join("\r\n");
     }).join("\r\n");
     const ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Daily Dharma Widgets//Ekadashi//EN\r\n" +
@@ -146,7 +146,7 @@
     const today = ymdOf(new Date());
     const next = ekadashis.find(e => e.localDate >= today);
     if (next) shareText(next.name,
-      `🌙 ${next.name} — ${fmtDay(noonOf(next.localDate))}${indiaNote(next)}\nParana ${fmtDay(next.local.parana.start)} ${T(next.local.parana.start)} – ${T(next.local.parana.end)}\nhttps://daily-dharma-widgets.pages.dev/ekadashi.html`);
+      `🌙 ${next.name} — ${fmtDay(noonOf(next.localDate))}${indiaNote(next)}\nParana ${fmtDay(next.local.parana.start)} ${T(next.local.parana.start)} – ${T(next.local.parana.end)}\nhttps://daily-dharma-widgets.pages.dev/ekadashi`);
   });
 
   fetch("festivals.json").then(r => r.json()).then(data => {

@@ -223,7 +223,7 @@ await verseShareScenario("GitaVerseOfTheDay", 1);
 const panchangCode = readFileSync(join(root, "widgets", "Panchang.js"), "utf8");
 async function panchangScenario(name, opts, expectText, forbidText) {
   runs++;
-  const { sandbox, texts } = makeSandbox("medium", opts.param || "", opts);
+  const { sandbox, texts, widgets } = makeSandbox("medium", opts.param || "", opts);
   try {
     const ctx = vm.createContext(sandbox);
     await vm.runInContext(panchangCode, ctx, { filename: "Panchang.js" });
@@ -232,6 +232,8 @@ async function panchangScenario(name, opts, expectText, forbidText) {
     if (!joined.includes(expectText)) throw new Error("expected '" + expectText + "' in: " + joined);
     if (forbidText && joined.includes(forbidText)) throw new Error("forbidden '" + forbidText + "' in: " + joined);
     if (opts.assertStore) opts.assertStore(opts.store);
+    if (!widgets.length || widgets.some(w => w.url !== "https://daily-dharma-widgets.pages.dev/panchang"))
+      throw new Error("tap must open clean panchang page (no .html redirect): " + widgets.map(w => w.url));
     console.log("ok Panchang scenario:", name);
   } catch (e) { failures++; console.error("FAIL Panchang scenario", name, e.message); }
 }
@@ -306,7 +308,7 @@ await panchangScenario("full panchang fields on medium", { store: {} }, "Abhijit
     if (!joined.includes("local sunrise")) throw new Error("missing local sunrise label: " + joined);
     if (!joined.includes("Parana ")) throw new Error("missing parana day: " + joined);
     if (joined.includes("India dates, AZ may differ")) throw new Error("stale India-date disclaimer: " + joined);
-    if (!widgets.length || widgets.some(w => w.url !== "https://daily-dharma-widgets.pages.dev/ekadashi.html"))
+    if (!widgets.length || widgets.some(w => w.url !== "https://daily-dharma-widgets.pages.dev/ekadashi"))
       throw new Error("tap must open ekadashi page: " + widgets.map(w => w.url));
     console.log("ok Ekadashi widget local date:", joined);
   } catch (e) { failures++; console.error("FAIL Ekadashi widget", e.message); }
