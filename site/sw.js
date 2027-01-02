@@ -13,7 +13,7 @@
      real redirect to the clean URL) with cache only as offline fallback;
    - activate deletes every older cache, so a poisoned v5 cache is
      dropped as soon as this worker installs. */
-const CACHE = "ddw-gita-v6";
+const CACHE = "ddw-gita-v7";
 const ASSETS = ["./", "panchang", "ekadashi", "style.css", "app.js", "verses.json", "manifest.webmanifest", "panchang-core.js", "dharma-common.js", "panchang-page.js", "ekadashi-page.js", "festivals.json"];
 
 const cacheable = res => !!res && res.ok && !res.redirected;

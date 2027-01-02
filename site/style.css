@@ -15,7 +15,7 @@ html[data-theme="light"] {
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; min-height: 100dvh; color: var(--text);
+  margin: 0; min-height: 100dvh; color: var(--text); overflow-x: clip;
   background: linear-gradient(165deg, var(--bg1), var(--bg2) 70%) fixed;
   font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
@@ -35,7 +35,8 @@ a { color: var(--accent); }
 }
 .wrap { max-width: 760px; margin: 0 auto; padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); }
 .controls { margin: 8px 0 14px; }
-.picker-row { display: grid; grid-template-columns: 1.35fr .8fr 1fr; gap: 8px; }
+.picker-row { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1fr); gap: 8px; }
+.picker-row label { min-width: 0; }
 .picker-row label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
 select, input[type="search"] {
   width: 100%; margin-top: 4px; padding: 11px 10px; font-size: 16px; /* >=16px stops iOS zoom */
@@ -91,7 +92,7 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
   border: 1px solid var(--border); background: var(--chip); color: var(--sub); text-transform: capitalize;
 }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.actions .btn { flex: 1; min-width: 130px; }
+.actions .btn { flex: 1 1 130px; min-width: min(130px, 100%); }
 .audio-actions { margin-bottom: 8px; }
 .btn.audio { border-color: var(--accent); color: var(--accent); background: transparent; }
 .btn.audio.playing { background: var(--accent); color: #241a4d; }
@@ -121,20 +122,32 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
 
 /* Tabs + Panchang/Ekadashi pages */
 .tabs { display:flex; gap:8px; max-width:760px; margin:0 auto; padding:4px 16px 10px; }
-.tabs a { flex:1; text-align:center; padding:10px 6px; border:1px solid var(--border);
+.tabs a { flex:1; min-width:0; text-align:center; padding:10px 6px; border:1px solid var(--border);
   border-radius:999px; background:var(--card); color:var(--sub); text-decoration:none; font-weight:600; }
 .tabs a.active { background:var(--accent); color:#241a4d; border-color:var(--accent); }
 .loc-label { color:var(--sub); font-size:14px; margin:6px 0; }
 .loc-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-.loc-row input[type="number"], .loc-row input[type="date"] { flex:1; min-width:96px; padding:11px 10px;
+.loc-row input[type="number"], .loc-row input[type="date"] { flex:1; min-width:0; width:100%; padding:11px 10px;
   font-size:16px; color:var(--text); background:var(--input-bg); border:1px solid var(--border); border-radius:12px; }
+/* Date controls: arrows + Today keep natural size, date field shrinks. */
+.date-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:8px; }
+.date-row .btn { padding-left:13px; padding-right:13px; }
+/* Location controls: GPS on its own row on phones, then lat/lon/Set
+   share one row (Set never wraps alone); one row on wider screens. */
+.loc-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:stretch; }
+.loc-controls #gpsBtn { grid-column:1 / -1; }
+.loc-controls input[type="number"] { min-width:0; }
+@media (min-width:640px) {
+  .loc-controls { grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto; }
+  .loc-controls #gpsBtn { grid-column:auto; }
+}
 .section-card { margin-top:16px; }
 .section-card h2, .card h2 { font-size:19px; margin:4px 0 10px; }
 .big-tithi { font-size:30px; margin:10px 0 2px; }
 .sub-line { color:var(--sub); margin:0 0 12px; }
 .kv { display:flex; justify-content:space-between; gap:14px; padding:7px 0; border-bottom:1px solid var(--border); }
 .kv span { color:var(--faint); flex:none; }
-.kv strong { text-align:right; }
+.kv strong { text-align:right; min-width:0; overflow-wrap:anywhere; }
 .kv strong.plain { font-weight:500; }
 .sep { border:0; border-top:1px solid var(--border); margin:10px 0; }
 .good-line { color:var(--accent); font-weight:600; }
@@ -150,17 +163,25 @@ select:focus, input[type="search"]:focus { border-color: var(--accent); }
 .chog-name { font-weight:700; }
 .chog-time { color:var(--sub); white-space:nowrap; }
 .chog-meaning { color:var(--faint); font-size:13px; }
-@media (max-width:560px){ .chog{grid-template-columns:96px 1fr;} .chog-meaning{grid-column:1/-1;} }
-.cal-head { display:flex; align-items:center; justify-content:space-between; }
-.calendar { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
-.cal-dow { text-align:center; color:var(--faint); font-size:12px; font-weight:700; padding:4px 0; }
-.cal-cell { min-height:58px; border:1px solid var(--border); border-radius:10px; background:var(--card);
-  color:var(--text); cursor:pointer; padding:5px; text-align:left; font:inherit; }
+@media (max-width:560px){ .chog{grid-template-columns:minmax(0,96px) minmax(0,1fr);} .chog-meaning{grid-column:1/-1;} }
+.cal-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cal-head h2 { min-width:0; text-align:center; }
+/* minmax(0,1fr): long tithi names (Chaturdashi, Trayodashi) must wrap
+   inside their cell, not force the column wider than the card. */
+.calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; width:100%; }
+.cal-dow { text-align:center; color:var(--faint); font-size:12px; font-weight:700; padding:4px 0; min-width:0; }
+.cal-cell { min-height:58px; min-width:0; border:1px solid var(--border); border-radius:10px; background:var(--card);
+  color:var(--text); cursor:pointer; padding:5px 3px; text-align:left; font:inherit; overflow:hidden; }
 .cal-cell.empty { border:0; background:transparent; cursor:default; }
 .cal-cell.selected { outline:2px solid var(--accent); }
 .cal-num { display:block; font-weight:700; font-size:14px; }
-.cal-tithi { display:block; color:var(--faint); font-size:11px; line-height:1.25; }
-.eka-row { display:flex; justify-content:space-between; gap:12px; width:100%; padding:11px 12px;
+.cal-tithi { display:block; color:var(--faint); font-size:10px; line-height:1.25;
+  overflow-wrap:anywhere; hyphens:auto; }
+@media (max-width:560px) {
+  .card { padding:18px 12px 14px; }
+  .tabs a { white-space:nowrap; font-size:15px; padding:10px 2px; }
+}
+.eka-row { display:flex; justify-content:space-between; gap:12px; width:100%; min-width:0; padding:11px 12px;
   border:0; border-bottom:1px solid var(--border); background:none; color:var(--text);
   font:inherit; cursor:pointer; text-align:left; }
 .eka-row.past { opacity:.45; }
